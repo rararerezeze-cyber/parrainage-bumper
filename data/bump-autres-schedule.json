@@ -27,15 +27,15 @@
     {
       "index": 3,
       "planned_at": "2026-11-28T14:59:18.512592+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-11-28T21:42:39.249726+00:00",
+      "catchup": true
     },
     {
       "index": 4,
       "planned_at": "2026-11-28T21:24:03.254189+00:00",
-      "status": "planned",
-      "dispatched_at": null,
+      "status": "dispatched",
+      "dispatched_at": "2026-11-28T21:42:40.601485+00:00",
       "catchup": false
     }
   ]
