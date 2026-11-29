@@ -20,23 +20,23 @@
     {
       "index": 2,
       "planned_at": "2026-11-29T12:53:26.781847+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-11-29T20:25:50.550752+00:00",
+      "catchup": true
     },
     {
       "index": 3,
       "planned_at": "2026-11-29T18:39:09.888357+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-11-29T20:25:52.368344+00:00",
+      "catchup": true
     },
     {
       "index": 4,
       "planned_at": "2026-11-29T19:45:17.370087+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-11-29T20:25:53.576789+00:00",
+      "catchup": true
     }
   ]
 }
