@@ -1,41 +1,41 @@
 {
   "version": 1,
-  "period_date": "2026-11-28",
-  "generated_at": "2026-11-28T04:42:25.799423+00:00",
+  "period_date": "2026-11-29",
+  "generated_at": "2026-11-29T03:00:32.138776+00:00",
   "slots": [
     {
       "index": 0,
-      "planned_at": "2026-11-28T04:45:57.093718+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-11-28T14:06:59.708655+00:00",
-      "catchup": true
+      "planned_at": "2026-11-29T03:33:11.823848+00:00",
+      "status": "planned",
+      "dispatched_at": null,
+      "catchup": false
     },
     {
       "index": 1,
-      "planned_at": "2026-11-28T06:39:59.133502+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-11-28T14:07:00.934631+00:00",
-      "catchup": true
+      "planned_at": "2026-11-29T09:00:55.076855+00:00",
+      "status": "planned",
+      "dispatched_at": null,
+      "catchup": false
     },
     {
       "index": 2,
-      "planned_at": "2026-11-28T12:44:44.665664+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-11-28T14:07:02.255340+00:00",
-      "catchup": true
+      "planned_at": "2026-11-29T12:53:26.781847+00:00",
+      "status": "planned",
+      "dispatched_at": null,
+      "catchup": false
     },
     {
       "index": 3,
-      "planned_at": "2026-11-28T14:59:18.512592+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-11-28T21:42:39.249726+00:00",
-      "catchup": true
+      "planned_at": "2026-11-29T18:39:09.888357+00:00",
+      "status": "planned",
+      "dispatched_at": null,
+      "catchup": false
     },
     {
       "index": 4,
-      "planned_at": "2026-11-28T21:24:03.254189+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-11-28T21:42:40.601485+00:00",
+      "planned_at": "2026-11-29T19:45:17.370087+00:00",
+      "status": "planned",
+      "dispatched_at": null,
       "catchup": false
     }
   ]
