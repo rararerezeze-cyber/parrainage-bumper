@@ -3,13 +3,13 @@
   "decision": {
     "runtime_mode": "NORMAL_BUMP",
     "canary_pending": false,
-    "next_eligible_at": "2026-11-29T03:06:36.080659+00:00",
+    "next_eligible_at": "2026-11-30T12:47:52.904966+00:00",
     "hours_remaining": 0.0,
     "pending_count": 0,
     "pending_programs": [],
     "activation_canary_owns_save": false,
     "historical_bumper_authorized": true,
-    "jitter_minutes": 101,
+    "jitter_minutes": 153,
     "action": "cycle",
     "reason": "slot_reached_write_verified_precheck_then_bump",
     "skip_bump": false,
@@ -19,7 +19,7 @@
     "eligible_now": true
   },
   "eligible": true,
-  "next_eligible_at": "2026-11-29T03:06:36.080659+00:00",
+  "next_eligible_at": "2026-11-30T12:47:52.904966+00:00",
   "hours_remaining": 0.0,
   "pre_check": {
     "programs_scanned": 35,
@@ -165,9 +165,9 @@
     "announcement_actions_unknown": 0,
     "autofresh": {
       "updated": 0,
-      "bump_only": 38,
+      "bump_only": 37,
       "failed_prefill": 0,
-      "canary_skipped": 22,
+      "canary_skipped": 21,
       "details": [
         {
           "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-freeprints-5-tirages-supplementaires-offerts/edit",
@@ -218,16 +218,6 @@
           "skipped": true,
           "reason": "program_unknown_from_url",
           "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-vinted-inscription-rapide-achats-ventes-securises/edit",
-          "program": "vinted",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
         },
         {
           "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-paypal-10-eur-offerts/edit",
@@ -598,11 +588,11 @@
     "programs_needing_update": 15,
     "canary_need_update": 0,
     "autofresh_updated": 0,
-    "autofresh_bump_only": 38,
-    "canary_skipped": 22,
+    "autofresh_bump_only": 37,
+    "canary_skipped": 21,
     "BUMP_RESULT": "SUCCESS",
     "CONTENT_RESULT": "NO_CONTENT_WRITE"
   },
   "pending_closed": [],
-  "at": "2026-11-29T10:14:55.933095+00:00"
+  "at": "2026-11-30T15:15:59.102184+00:00"
 }
