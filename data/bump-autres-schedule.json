@@ -6,37 +6,37 @@
     {
       "index": 0,
       "planned_at": "2026-12-01T04:11:27.037806+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-12-01T20:54:51.202318+00:00",
+      "catchup": true
     },
     {
       "index": 1,
       "planned_at": "2026-12-01T07:44:03.917689+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-12-01T20:54:52.508596+00:00",
+      "catchup": true
     },
     {
       "index": 2,
       "planned_at": "2026-12-01T12:40:31.840019+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-12-01T20:54:53.857584+00:00",
+      "catchup": true
     },
     {
       "index": 3,
       "planned_at": "2026-12-01T16:42:10.887027+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-12-01T20:54:55.232322+00:00",
+      "catchup": true
     },
     {
       "index": 4,
       "planned_at": "2026-12-01T20:14:13.252637+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-12-01T20:54:56.463295+00:00",
+      "catchup": true
     }
   ]
 }
