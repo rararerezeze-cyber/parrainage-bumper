@@ -26,9 +26,9 @@
       "note": "Healthy combined cycle. ReferralCode.tv is deliberately NOT in TARGET_SITES. No schedule trigger of its own since 2026-08-31 -- timing is owned entirely by bump_autres_scheduler.yml's persisted randomized 5-slots/day plan; this workflow never reads/writes that schedule, so a manual dispatch here can never shift the planned slots."
     },
     "bump_autres_scheduler.yml": {
-      "class": "PRODUCTION_EXTERNAL_TRIGGER",
+      "class": "PRODUCTION_SCHEDULED",
       "platform": "code-parrainage,parrainage-co",
-      "note": "Cloudflare wakes this workflow at minutes 03/18/33/48. It generates/persists 5 randomized UTC slots/day and dispatches bump_autres.yml only when a real slot is due. The duplicate native GitHub cron was removed on 2026-09-11; Cloudflare is the sole routine wake-up source."
+      "note": "Cloudflare cron at minutes 03/18/33/48 plus GitHub cron at 08/23/38/53 as independent failover. Both wake the same serialized persisted random-slot scheduler; due slots carry stable IDs, and overdue backlogs skip old slots to avoid a burst of duplicate real bumps. Own workflow change triggers a one-time self-check."
     },
     "bump_referralcode_tv.yml": {
       "class": "PRODUCTION_MANUAL",
