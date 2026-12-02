@@ -171,6 +171,14 @@ def build_dashboard_data(*, now: datetime, schedule: dict[str, Any], ledger: dic
     period = str(schedule.get("period_date") or "")
     slots = schedule.get("slots") or []
     current_period = period == now.date().isoformat()
+    schedule_missing = not current_period or not bool(slots)
+    skipped_slots = sum(
+        1 for slot in slots
+        if slot.get("status") in {
+            "skipped_period_already_elapsed",
+            "skipped_because_scheduler_was_offline",
+        }
+    ) if current_period else 0
     due_slots, future_slots = [], []
     overdue_slot_ids: set[str] = set()
 
@@ -201,7 +209,10 @@ def build_dashboard_data(*, now: datetime, schedule: dict[str, Any], ledger: dic
     next_slot = min((_dt(s.get("planned_at")) for s in future_slots), default=None) if future_slots else None
     actionable = list(candidates or [])
     # Public-source candidates are unconfirmed signals, not operator actions.
-    action_required = any(r["overdue_missing"] > 0 for r in site_rows.values())
+    action_required = (
+        schedule_missing or skipped_slots > 0
+        or any(r["overdue_missing"] > 0 for r in site_rows.values())
+    )
     monitor_info = monitor_info or {"health": "unknown", "reasons": ["état du monitor indisponible"]}
     if monitor_info.get("health") not in {"healthy", "partial"}:
         action_required = True
@@ -225,6 +236,8 @@ def build_dashboard_data(*, now: datetime, schedule: dict[str, Any], ledger: dic
         "period": period,
         "current_period": current_period,
         "total_slots": len(slots) if current_period else 0,
+        "schedule_missing": schedule_missing,
+        "skipped_slots": skipped_slots,
         "due_slots": len(due_ids),
         "future_slots": len(future_slots),
         "next_slot": next_slot.isoformat() if next_slot else None,
@@ -241,12 +254,14 @@ def build_dashboard_data(*, now: datetime, schedule: dict[str, Any], ledger: dic
     }
 
 
-def _site_line(label: str, row: dict[str, Any]) -> str:
+def _site_line(label: str, row: dict[str, Any], *, missed_day: int = 0) -> str:
     due = int(row.get("due") or 0)
     done = int(row.get("done_due") or 0)
     future = int(row.get("future") or 0)
     overdue = int(row.get("overdue_missing") or 0)
-    if overdue:
+    if missed_day:
+        icon, tail = "⚠️", f" · {missed_day} créneau{'x' if missed_day > 1 else ''} perdu{'s' if missed_day > 1 else ''} (non rattrapé{'s' if missed_day > 1 else ''} en rafale)"
+    elif overdue:
         icon, tail = "⚠️", f" · {overdue} créneau{'x' if overdue > 1 else ''} en retard"
     elif done == due:
         icon, tail = "✅", ""
@@ -260,10 +275,17 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
     sites = data.get("sites") or {}
     candidates = data.get("candidates") or []
     super_info = data.get("super") or {}
-    lines = [
-        _site_line("Code-Parrainage", sites.get("code") or {}),
-        _site_line("Parrainage.co", sites.get("parrainage") or {}),
-    ]
+    if data.get("schedule_missing"):
+        lines = [
+            "⚠️ *Code-Parrainage / Parrainage.co* — planning du jour absent ; "
+            "les remontées d'aujourd'hui ne sont pas confirmées."
+        ]
+    else:
+        missed = int(data.get("skipped_slots") or 0)
+        lines = [
+            _site_line("Code-Parrainage", sites.get("code") or {}, missed_day=missed),
+            _site_line("Parrainage.co", sites.get("parrainage") or {}, missed_day=missed),
+        ]
     next_slot = _dt(data.get("next_slot"))
     if next_slot:
         lines.append(f"🗓️ Prochain créneau aléatoire : {_paris_time(next_slot)} (Paris)")
