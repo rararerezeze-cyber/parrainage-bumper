@@ -29,17 +29,24 @@ def test_production_workflows_use_production_phase():
         assert 'AUTOFRESH_PHASE: "VALIDATION_LIVE"' not in raw
 
 
-def test_randomized_scheduler_has_single_external_wakeup_owner():
+def test_randomized_scheduler_uses_independent_serialized_wakeups():
     scheduler = _triggers("bump_autres_scheduler.yml")
-    assert "schedule" not in scheduler
+    assert scheduler["schedule"] == [{"cron": "8,23,38,53 * * * *"}]
     assert "workflow_dispatch" in scheduler
 
+    # Cloudflare and GitHub only wake the same persisted scheduler.
+    # Both use the same serialized concurrency group / exactly-once ledger.
+    workflow = yaml.safe_load(
+        (WORKFLOWS / "bump_autres_scheduler.yml").read_text(encoding="utf-8")
+    )
+    assert workflow["concurrency"]["group"] == "parrainage-bumper-autres-scheduler"
+    assert workflow["concurrency"]["cancel-in-progress"] is False
     wrangler = (ROOT / "slack-worker" / "wrangler.toml").read_text(encoding="utf-8")
     assert 'crons = ["3,18,33,48 * * * *"]' in wrangler
 
     registry = json.loads((ROOT / "data" / "workflow-registry.json").read_text(encoding="utf-8"))
     row = registry["workflows"]["bump_autres_scheduler.yml"]
-    assert row["class"] == "PRODUCTION_EXTERNAL_TRIGGER"
+    assert row["class"] == "PRODUCTION_SCHEDULED"
 
 
 def test_referralcode_tv_is_manual_only_while_turnstile_gate_is_known():
