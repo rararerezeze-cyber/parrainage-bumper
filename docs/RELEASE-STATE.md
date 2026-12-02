@@ -23,8 +23,10 @@ See `docs/CLOSURE-2026-09-11.md` for the final production closure.
 - Slack is the primary operator interface.
 - The Cloudflare Worker `autofresh-slack` verifies Slack requests and dispatches
   the GitHub backend. No local process is required.
-- Cloudflare Cron wakes `bump_autres_scheduler.yml` at minutes 03/18/33/48.
-  There is no duplicate native GitHub cron for this scheduler.
+- Cloudflare Cron wakes `bump_autres_scheduler.yml` at minutes 03/18/33/48;
+  an independent GitHub Cron at 08/23/38/53 provides a second wake-up after
+  the Cloudflare/GitHub dispatch gaps observed on 2026-12-01/02.
+  Both share one concurrency group and one durable random-slot schedule.
 - The scheduler persists five random UTC slots per day. Only a due persisted slot
   can dispatch the real Code-Parrainage / Parrainage.co browser cycle.
 - Per-site bump outcomes are durable: a site already confirmed successful is not
@@ -53,9 +55,12 @@ unattended content-writer allow-list remains Parrainage.co, Code-Parrainage and
 
 ### Code-Parrainage + Parrainage.co
 
-The five real cycles are driven only by
-`data/bump-autres-schedule.json`. Cloudflare is a wake-up layer, not a second
-schedule. The native GitHub poller was removed after Cloudflare was proven live.
+The five target cycles are driven by
+`data/bump-autres-schedule.json`; Cloudflare and GitHub Cron are only
+independent wake-up sources, not competing random schedules.
+If an outage makes several slots overdue, the scheduler explicitly skips
+older missed slots rather than dispatching five browser jobs in a burst.
+Skipped slots are never counted as completed in the daily Slack report.
 
 On 2026-09-11:
 - early slots exposed the old partial-accounting defect: Parrainage.co succeeded
