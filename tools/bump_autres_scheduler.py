@@ -38,6 +38,7 @@ from lib.bump_autres_schedule import (
     mark_recovery_dispatched,
     retryable_incomplete_slots,
     save_schedule,
+    skip_overdue_backlog,
     slot_id as build_slot_id,
 )
 from lib.notify import EVENT_WORKFLOW_ERROR, LEVEL_WARNING, emit
@@ -51,6 +52,12 @@ def main() -> int:
 
     now = datetime.now(timezone.utc)
     schedule = ensure_schedule_for(now)
+    schedule, missed = skip_overdue_backlog(schedule, now=now)
+    if missed:
+        # Persist *before* dispatch: an interrupted runner may not requeue old
+        # site actions merely to catch up the daily count.
+        save_schedule(schedule)
+        print(f"missed_slots_skipped={missed} reason=scheduler_offline; no burst")
     due = due_undispatched_slots(schedule, now)
     recovery = retryable_incomplete_slots(schedule, now)
 
