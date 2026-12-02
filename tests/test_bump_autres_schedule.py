@@ -538,3 +538,34 @@ def test_scheduler_dispatches_only_one_latest_due_slot_after_long_outage(monkeyp
     assert [s["status"] for s in schedule["slots"]] == [
         sched.STATUS_SKIPPED_BACKLOG, sched.STATUS_SKIPPED_BACKLOG, "dispatched"
     ]
+
+
+
+def test_scheduler_safe_recovery_is_one_dispatch_per_poll(monkeypatch):
+    from tools import bump_autres_scheduler as worker
+
+    now = datetime.now(timezone.utc)
+    slot_0 = {
+        "index": 0, "planned_at": (now - timedelta(hours=5)).isoformat(),
+        "status": "dispatched", "dispatched_at": (now - timedelta(hours=5)).isoformat(),
+    }
+    slot_1 = {
+        "index": 1, "planned_at": (now - timedelta(hours=3)).isoformat(),
+        "status": "dispatched", "dispatched_at": (now - timedelta(hours=3)).isoformat(),
+    }
+    schedule = {
+        "version": 1, "period_date": now.date().isoformat(),
+        "generated_at": now.isoformat(),
+        "slots": [slot_0, slot_1],
+    }
+    calls = []
+    monkeypatch.setenv("GITHUB_TOKEN", "fake-token-no-network")
+    monkeypatch.setattr(worker, "ensure_schedule_for", lambda _now: schedule)
+    monkeypatch.setattr(worker, "retryable_incomplete_slots", lambda _s, _n: [slot_0, slot_1])
+    monkeypatch.setattr(worker, "dispatch_workflow", lambda _token, *, slot_id: calls.append(slot_id))
+    monkeypatch.setattr(worker, "emit", lambda *_a, **_kw: None)
+
+    assert worker.main() == 0
+    assert calls == [f"{now.date().isoformat()}:0"]
+    assert schedule["slots"][0]["recovery_count"] == 1
+    assert schedule["slots"][1].get("recovery_count", 0) == 0
