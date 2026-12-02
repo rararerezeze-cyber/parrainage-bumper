@@ -14,8 +14,9 @@ on:
   schedule:
     - cron: "8,23,38,53 * * * *"
   workflow_dispatch:
-  # Publish a one-time self-check after changing this scheduler workflow.
-  # It only creates/dispatches the currently scheduled safe slot.
+  # A self-change also launches a recovery check for the current UTC day.
+  # It follows today's persisted due slot only; it cannot replay completed
+  # site bumps or dispatch multiple old slots in parallel.
   push:
     branches: [main]
     paths:
