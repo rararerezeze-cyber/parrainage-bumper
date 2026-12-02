@@ -102,3 +102,33 @@ def test_invalid_slot_shapes_fail_closed():
 
     with pytest.raises(RuntimeError, match="slot indexes"):
         merge_schedule_state(durable, candidate)
+
+
+def test_merge_persists_skipped_backlog_without_claiming_a_completed_slot():
+    durable = _schedule()
+    candidate = _schedule()
+    candidate["slots"][0].update(
+        status="skipped_because_scheduler_was_offline",
+        skipped_at="2026-09-13T10:00:00+00:00",
+        skip_reason="scheduler_offline_multiple_overdue_slots",
+    )
+    merged = merge_schedule_state(durable, candidate)
+    assert merged["slots"][0]["status"] == "skipped_because_scheduler_was_offline"
+    assert merged["slots"][0]["dispatched_at"] is None
+    assert merged["slots"][0]["skipped_at"] == "2026-09-13T10:00:00+00:00"
+
+
+def test_delayed_skipped_candidate_never_erases_real_site_dispatch():
+    durable = _schedule()
+    durable["slots"][0].update(
+        status="dispatched",
+        dispatched_at="2026-09-13T06:10:00+00:00",
+    )
+    candidate = _schedule()
+    candidate["slots"][0].update(
+        status="skipped_because_scheduler_was_offline",
+        skipped_at="2026-09-13T10:00:00+00:00",
+    )
+    merged = merge_schedule_state(durable, candidate)
+    assert merged["slots"][0]["status"] == "dispatched"
+    assert merged["slots"][0]["dispatched_at"] == "2026-09-13T06:10:00+00:00"
