@@ -11,11 +11,15 @@ WORKFLOW = ROOT / ".github" / "workflows" / "bump_autres_scheduler.yml"
 TEXT = WORKFLOW.read_text(encoding="utf-8")
 
 
-def test_has_no_native_schedule_to_avoid_duplicate_cloudflare_polls():
+def test_has_native_backup_cron_and_serialization_with_cloudflare():
     data = yaml.safe_load(TEXT)
     triggers = data.get(True) or data.get("on") or {}
-    assert "schedule" not in triggers
+    assert triggers["schedule"] == [{"cron": "8,23,38,53 * * * *"}]
     assert "workflow_dispatch" in triggers
+    assert "push" in triggers and triggers["push"]["paths"] == [
+        ".github/workflows/bump_autres_scheduler.yml"
+    ]
+    assert data["concurrency"]["cancel-in-progress"] is False
 
 
 def test_has_permissions_to_dispatch_and_commit():
