@@ -48,9 +48,11 @@ platform autonomy field and write-status gates.
 
 ## Code-Parrainage / Parrainage.co scheduling
 
-Cloudflare Cron is the sole routine wake-up for
-`.github/workflows/bump_autres_scheduler.yml` at minutes 03/18/33/48. The
-workflow itself has no native GitHub `schedule` trigger.
+Cloudflare Cron wakes `.github/workflows/bump_autres_scheduler.yml` at
+03/18/33/48; GitHub Cron now wakes the same workflow independently at
+08/23/38/53, after the December 1-2 dispatch outage.
+The concurrency group serializes both sources, and the persisted slot ledger
+still guards real site access.
 
 The scheduler persists exactly five random UTC slots/day. Polling never becomes a
 real site visit unless a persisted slot is due.
@@ -108,7 +110,8 @@ be fabricated just to make a test green.
 - do not retry ReferralCodes Commit experimentally;
 - do not add CAPTCHA/Turnstile solving;
 - do not restore ReferralCode.tv cron while the blocker is unchanged;
-- do not restore the duplicate GitHub scheduler cron;
+- do not create a second random schedule or bypass persisted slot IDs;
+  the new GitHub Cron is only a second wake-up for the same serialized scheduler;
 - do not turn monitor auto-accept on casually;
 - do not replay a bump after an ambiguous site action;
 - do not weaken per-site ledger semantics.
