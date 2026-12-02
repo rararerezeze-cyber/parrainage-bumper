@@ -304,3 +304,60 @@ def test_unexpected_monitor_error_remains_actionable_and_degraded():
     health = monitor_health(now, report, batch, run)
     assert health["health"] == "degraded"
     assert "4 source(s) en échec" in " ".join(health["reasons"])
+
+
+
+def test_stale_yesterday_schedule_never_reports_green_zero_of_zero():
+    now = datetime(2026, 12, 2, 9, 0, tzinfo=timezone.utc)
+    data = build_dashboard_data(
+        now=now,
+        schedule={"period_date": "2026-12-01", "slots": []},
+        ledger={"site_completions": {}},
+        candidates=[],
+        super_info={
+            "eligible": False,
+            "last_at": now.isoformat(),
+            "next_at": (now + timedelta(hours=3)).isoformat(),
+        },
+        monitor_info={"health": "healthy"},
+    )
+    assert data["schedule_missing"] is True
+    assert data["action_required"] is True
+    text = json.dumps(build_payload(data, "C_TEST"), ensure_ascii=False)
+    assert "planning du jour absent" in text
+    assert "0/0 créneaux dus réussis" not in text
+
+
+def test_explicit_missed_backlog_slots_remain_visible_not_credited():
+    now = datetime(2026, 12, 2, 21, 0, tzinfo=timezone.utc)
+    period = now.date().isoformat()
+    schedule = {
+        "period_date": period,
+        "slots": [
+            {
+                "index": 0, "planned_at": "2026-12-02T03:00:00+00:00",
+                "status": "skipped_because_scheduler_was_offline",
+            },
+            {
+                "index": 1, "planned_at": "2026-12-02T07:00:00+00:00",
+                "status": "skipped_period_already_elapsed",
+            },
+            {
+                "index": 2, "planned_at": "2026-12-02T15:00:00+00:00",
+                "status": "dispatched",
+            },
+        ],
+    }
+    data = build_dashboard_data(
+        now=now, schedule=schedule,
+        ledger={"site_completions": {f"{period}:2": ["code", "parrainage"]}},
+        candidates=[],
+        super_info={"eligible": False, "last_at": now.isoformat()},
+        monitor_info={"health": "healthy"},
+    )
+    assert data["skipped_slots"] == 2
+    assert data["sites"]["code"]["done_due"] == 1
+    assert data["action_required"] is True
+    text = json.dumps(build_payload(data, "C_TEST"), ensure_ascii=False)
+    assert "2 créneaux perdus" in text
+    assert "1/3 créneaux dus réussis" in text
