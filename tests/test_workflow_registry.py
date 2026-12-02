@@ -20,6 +20,7 @@ SCHEDULED = {
     "autofresh_daily_status.yml",
     "autofresh_scheduler_watchdog.yml",
     "bump_super_parrain.yml",
+    "bump_autres_scheduler.yml",
     "monitor_offers.yml",
 }
 
