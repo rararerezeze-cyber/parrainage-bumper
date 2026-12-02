@@ -27,6 +27,7 @@ from lib.bump_autres_schedule import (
     CATCHUP_TOLERANCE_MINUTES,
     STATUS_DISPATCHED,
     STATUS_SKIPPED_ELAPSED,
+    STATUS_SKIPPED_BACKLOG,
 )
 
 RELATIVE_PATH = Path("data/bump-autres-schedule.json")
@@ -99,6 +100,13 @@ def merge_schedule_state(
     for index, out_slot in durable_slots.items():
         incoming = candidate_slots[index]
 
+        if (incoming.get("status") == STATUS_SKIPPED_BACKLOG
+                and out_slot.get("status") == "planned"):
+            # Monotonic state: a missed historical slot is not a successful
+            # bump and must never be rescheduled into a burst later.
+            out_slot["status"] = STATUS_SKIPPED_BACKLOG
+            out_slot["skipped_at"] = incoming.get("skipped_at")
+            out_slot["skip_reason"] = incoming.get("skip_reason")
         if incoming.get("status") == STATUS_DISPATCHED:
             # If the durable generator skipped this bucket but another runner
             # actually dispatched the same logical slot, preserve that truth.
