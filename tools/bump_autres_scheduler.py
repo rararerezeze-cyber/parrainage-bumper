@@ -59,7 +59,12 @@ def main() -> int:
         save_schedule(schedule)
         print(f"missed_slots_skipped={missed} reason=scheduler_offline; no burst")
     due = due_undispatched_slots(schedule, now)
-    recovery = retryable_incomplete_slots(schedule, now)
+    recoverable = retryable_incomplete_slots(schedule, now)
+    # A GitHub Actions concurrency group has only one pending slot. Multiple
+    # workflow_dispatch calls in the same poll replace/cancel pending runs.
+    # A normal bump takes precedence; otherwise run only one site-scoped safe
+    # recovery. Remaining recovery entries can be considered on later polls.
+    recovery = [] if due else recoverable[:1]
 
     print(
         f"period={schedule['period_date']} due_slots={len(due)} "
