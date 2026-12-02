@@ -106,6 +106,7 @@ WORKFLOW_FILE = "bump_autres.yml"
 STATUS_PLANNED = "planned"
 STATUS_DISPATCHED = "dispatched"
 STATUS_SKIPPED_ELAPSED = "skipped_period_already_elapsed"
+STATUS_SKIPPED_BACKLOG = "skipped_because_scheduler_was_offline"
 
 
 def _day_bounds(period_date: date) -> tuple[datetime, datetime]:
@@ -223,6 +224,31 @@ def due_undispatched_slots(schedule: dict[str, Any], now: datetime) -> list[dict
         if planned_at <= now:
             out.append(slot)
     return sorted(out, key=lambda s: s["planned_at"])
+
+
+def skip_overdue_backlog(
+    schedule: dict[str, Any], *, now: datetime
+) -> tuple[dict[str, Any], list[int]]:
+    """Keep only the latest due slot after a scheduler outage.
+
+    Dispatching five hours-old slots simultaneously caused cancelled GitHub
+    jobs and can violate normal platform bump cadence. Mark older missed
+    slots explicitly (not as successful) and run at most the latest one.
+    """
+    due = due_undispatched_slots(schedule, now)
+    if len(due) <= 1:
+        return schedule, []
+    skipped_indices: list[int] = []
+    for missed in due[:-1]:
+        index = int(missed["index"])
+        for slot in schedule.get("slots") or []:
+            if slot.get("index") == index and slot.get("status") == STATUS_PLANNED:
+                slot["status"] = STATUS_SKIPPED_BACKLOG
+                slot["skipped_at"] = now.isoformat()
+                slot["skip_reason"] = "scheduler_offline_multiple_overdue_slots"
+                skipped_indices.append(index)
+                break
+    return schedule, skipped_indices
 
 
 def mark_dispatched(schedule: dict[str, Any], index: int, *, now: datetime) -> dict[str, Any]:
