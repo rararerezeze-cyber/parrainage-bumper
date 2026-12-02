@@ -280,7 +280,11 @@ def test_antibot_sources_are_visible_as_partial_not_actionable_emergency():
 
     data = build_dashboard_data(
         now=now,
-        schedule={"period_date": now.date().isoformat(), "slots": []},
+        schedule={"period_date": now.date().isoformat(), "slots": [{
+            "index": 0,
+            "planned_at": (now + timedelta(hours=2)).isoformat(),
+            "status": "planned",
+        }]},
         ledger={"site_completions": {}},
         candidates=[],
         super_info={
