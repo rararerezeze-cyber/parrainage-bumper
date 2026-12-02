@@ -6,9 +6,10 @@ compatibility_date = "2026-01-01"
 GITHUB_REPO = "rararerezeze-cyber/parrainage-bumper"
 GITHUB_REF = "main"
 
-# Reliable ~15-minute wake-up for the persisted random-slot scheduler.
-# This only dispatches bump_autres_scheduler.yml; it never decides the
-# real site-access time itself. GitHub has no duplicate native cron.
+# Primary ~15-minute wake-up. A separate GitHub Cron on the scheduler
+# workflow is a backup after the prolonged December 2026 dispatch gaps.
+# Both trigger the same serialized, persisted slot schedule: no extra bump
+# is allowed by a wake-up alone. Redeployment reconciles the Cron Trigger.
 [triggers]
 crons = ["3,18,33,48 * * * *"]
 
