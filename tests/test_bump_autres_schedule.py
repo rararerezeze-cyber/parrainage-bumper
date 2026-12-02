@@ -482,3 +482,59 @@ def test_summary_distinguishes_dispatch_from_real_per_site_completion():
     assert summary["partial_cycles"] == 1
     assert summary["per_site_completed"]["parrainage"] == 1
     assert summary["per_site_completed"]["code"] == 0
+
+
+def test_outage_backlog_skips_old_slots_without_claiming_completed_bumps():
+    schedule = sched.ensure_schedule_for(MIDNIGHT, rng=random.Random(1))
+    now = MIDNIGHT + timedelta(hours=23)
+    due = sched.due_undispatched_slots(schedule, now)
+    assert len(due) >= 3
+
+    schedule, skipped = sched.skip_overdue_backlog(schedule, now=now)
+    assert skipped == [slot["index"] for slot in due[:-1]]
+    remaining = sched.due_undispatched_slots(schedule, now)
+    assert [s["index"] for s in remaining] == [due[-1]["index"]]
+    for slot in schedule["slots"]:
+        if slot["index"] in skipped:
+            assert slot["status"] == sched.STATUS_SKIPPED_BACKLOG
+            assert slot["skipped_at"] == now.isoformat()
+            assert slot["dispatched_at"] is None
+    assert not (set(skipped) & {slot["index"] for slot in remaining})
+
+
+def test_single_due_slot_is_not_skipped_as_backlog():
+    schedule = sched.ensure_schedule_for(MIDNIGHT, rng=random.Random(1))
+    due_time = datetime.fromisoformat(schedule["slots"][0]["planned_at"]) + timedelta(minutes=1)
+    schedule, skipped = sched.skip_overdue_backlog(schedule, now=due_time)
+    assert skipped == []
+    assert schedule["slots"][0]["status"] == "planned"
+
+
+def test_scheduler_dispatches_only_one_latest_due_slot_after_long_outage(monkeypatch):
+    from tools import bump_autres_scheduler as worker
+
+    now = datetime.now(timezone.utc)
+    schedule = {
+        "version": 1, "period_date": now.date().isoformat(),
+        "generated_at": now.isoformat(),
+        "slots": [
+            {
+                "index": i,
+                "planned_at": (now - timedelta(hours=6 - i)).isoformat(),
+                "status": "planned", "dispatched_at": None, "catchup": False,
+            }
+            for i in range(3)
+        ],
+    }
+    dispatched = []
+    monkeypatch.setenv("GITHUB_TOKEN", "fake-token-no-network")
+    monkeypatch.setattr(worker, "ensure_schedule_for", lambda _now: schedule)
+    monkeypatch.setattr(worker, "dispatch_workflow", lambda _token, *, slot_id: dispatched.append(slot_id))
+    monkeypatch.setattr(worker, "retryable_incomplete_slots", lambda _s, _n: [])
+    monkeypatch.setattr(worker, "emit", lambda *_a, **_kw: None)
+
+    assert worker.main() == 0
+    assert dispatched == [f"{now.date().isoformat()}:2"]
+    assert [s["status"] for s in schedule["slots"]] == [
+        sched.STATUS_SKIPPED_BACKLOG, sched.STATUS_SKIPPED_BACKLOG, "dispatched"
+    ]
