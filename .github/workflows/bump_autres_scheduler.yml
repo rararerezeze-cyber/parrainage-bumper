@@ -1,14 +1,25 @@
 name: Bump scheduler (randomized daily slots)
-# Owns the actual timing of bump_autres.yml once woken by Cloudflare. Generates/persists 5 random
+# Owns the actual timing of bump_autres.yml once woken by Cloudflare or GitHub. Generates/persists 5 random
 # UTC slots per calendar day (never rerolled once a day has started -- see
 # lib/bump_autres_schedule.py) and dispatches exactly once per due slot.
 # bump_autres.yml itself carries no schedule trigger of its own and never
 # touches this state -- a manual/test dispatch of it can never shift or
 # redefine the 5 planned slots.
 on:
-  # Timing wake-up is owned by the Cloudflare cron on autofresh-slack.
-  # Keep only workflow_dispatch here to avoid running the same poller twice.
+  # Cloudflare remains the preferred 15-minute wake-up. Its cron has been
+  # intermittently silent for hours (confirmed December 1-2, 2026).
+  # GitHub's independent cron recovers the plan without changing slot times.
+  # A single concurrency group + persisted slot IDs ensure duplicate polls
+  # cannot cause duplicate site actions.
+  schedule:
+    - cron: "8,23,38,53 * * * *"
   workflow_dispatch:
+  # Publish a one-time self-check after changing this scheduler workflow.
+  # It only creates/dispatches the currently scheduled safe slot.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bump_autres_scheduler.yml"
 permissions:
   actions: write
   contents: write
