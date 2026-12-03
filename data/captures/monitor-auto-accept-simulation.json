@@ -43,7 +43,7 @@
       "canonical": "100 €",
       "observed": "10 € bonus + 10 € freebets",
       "authority": "OFFICIAL_PUBLIC_MONITOR",
-      "live_high_streak": 32,
+      "live_high_streak": 33,
       "effective_now": "100 €",
       "effective_source": "CANONICAL_DEFAULT",
       "idempotent": false,
@@ -151,5 +151,5 @@
     "APP_PERSONALIZED stays Hermes/Telegram",
     "ReferralCodes still NEVER_AUTO_COMMIT pending support"
   ],
-  "at": "2026-12-02T05:48:12.540650+00:00"
+  "at": "2026-12-03T10:14:09.617320+00:00"
 }
