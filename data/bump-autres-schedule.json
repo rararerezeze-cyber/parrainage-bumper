@@ -6,16 +6,18 @@
     {
       "index": 0,
       "planned_at": "2026-12-07T01:36:06.013593+00:00",
-      "status": "planned",
+      "status": "skipped_because_scheduler_was_offline",
       "dispatched_at": null,
-      "catchup": false
+      "catchup": false,
+      "skipped_at": "2026-12-07T08:01:32.687785+00:00",
+      "skip_reason": "scheduler_offline_multiple_overdue_slots"
     },
     {
       "index": 1,
       "planned_at": "2026-12-07T06:32:40.777489+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-12-07T08:01:34.120590+00:00",
+      "catchup": true
     },
     {
       "index": 2,
