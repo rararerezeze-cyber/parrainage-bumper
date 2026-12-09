@@ -13,23 +13,27 @@
     {
       "index": 1,
       "planned_at": "2026-12-09T05:38:00.600174+00:00",
-      "status": "planned",
+      "status": "skipped_because_scheduler_was_offline",
       "dispatched_at": null,
-      "catchup": false
+      "catchup": false,
+      "skipped_at": "2026-12-09T18:52:41.032804+00:00",
+      "skip_reason": "scheduler_offline_multiple_overdue_slots"
     },
     {
       "index": 2,
       "planned_at": "2026-12-09T10:03:28.498785+00:00",
-      "status": "planned",
+      "status": "skipped_because_scheduler_was_offline",
       "dispatched_at": null,
-      "catchup": false
+      "catchup": false,
+      "skipped_at": "2026-12-09T18:52:41.032804+00:00",
+      "skip_reason": "scheduler_offline_multiple_overdue_slots"
     },
     {
       "index": 3,
       "planned_at": "2026-12-09T16:50:52.532954+00:00",
-      "status": "planned",
-      "dispatched_at": null,
-      "catchup": false
+      "status": "dispatched",
+      "dispatched_at": "2026-12-09T18:52:42.915282+00:00",
+      "catchup": true
     },
     {
       "index": 4,
