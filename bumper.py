@@ -825,11 +825,13 @@ async def run_code(browser):
                 SITE_ACTION_STARTED["code"] = True
 
             try:
-                await bump_listings(
+                bumped = await bump_listings(
                     page, f"{cfg['url']}/moncompte",
                     click=human_click, pause=human_sleep,
                     mark_started=mark_code_action_started,
                 )
+                if bumped == 0:
+                    raise NonRetryableError("Code-Parrainage: aucune annonce actualisee (aucune action)")
             except BatchRefreshBlocked as exc:
                 raise NonRetryableError(str(exc)) from exc
             except Exception as exc:
@@ -1125,6 +1127,19 @@ async def run_parrainage(browser):
             else:
                 log.info("  Cookie valid")
 
+            from lib.parrainage_bump_proof import parse_remaining, verify_consumed
+
+            # Read the official account counter before touching the action.
+            # An absent/ambiguous counter or exhausted quota means no write.
+            account_url = f"{cfg['url']}/account/offers"
+            await page.goto(account_url, wait_until="domcontentloaded", timeout=30000)
+            before = parse_remaining(await page.inner_text("body"))
+            if before is None:
+                raise NonRetryableError("Parrainage.co: quota non lisible (aucune action)")
+            if before == 0:
+                raise NonRetryableError("Parrainage.co: quota quotidien epuise (aucune action)")
+            log.info("  Quota serveur avant: %s/5", before)
+
             # Boost-all. Once this request starts, an ambiguous failure must
             # never be retried automatically: the site may already have applied
             # the bump even if the browser lost the response.
@@ -1144,7 +1159,13 @@ async def run_parrainage(browser):
                 if "/login" in page.url:
                     raise RuntimeError("Session expiree pendant boost-all")
                 await human_sleep(2, 4)
-                log.info("  Boost success")
+                await page.goto(account_url, wait_until="domcontentloaded", timeout=30000)
+                if "/login" in page.url:
+                    raise RuntimeError("Session expiree pendant verification")
+                after = parse_remaining(await page.inner_text("body"))
+                if not verify_consumed(before, after):
+                    raise RuntimeError("Boost non verifie: compteur serveur inchange, absent ou ambigu")
+                log.info("  Boost verifie par compteur serveur: %s -> %s/5 restantes", before, after)
             except Exception as exc:
                 raise NonRetryableError(
                     f"Resultat inconnu apres requete boost-all: {exc}"
