@@ -110,6 +110,7 @@ def test_daily_payload_is_click_first_and_has_referralcode_shortcut():
     manual = next(a for a in actions if a.get("action_id") == "autofresh_open_rctv")
     assert manual["url"].endswith("/my-account/?tab=listings")
     expected_shortcuts = {
+        "autofresh_open_code_parrainage": "https://code-parrainage.net/login",
         "autofresh_open_referraldrop": "https://referraldrop.com/en/user/TheSuperPenguins",
         "autofresh_open_1parrainage": "https://www.1parrainage.com/espace_parrain/",
         "autofresh_open_super_parrain": "https://www.super-parrain.com/users/adrien-b-8",
@@ -119,9 +120,12 @@ def test_daily_payload_is_click_first_and_has_referralcode_shortcut():
     for action_id, url in expected_shortcuts.items():
         shortcut = next(a for a in actions if a.get("action_id") == action_id)
         assert shortcut["url"] == url
-        assert shortcut["text"]["text"] in {"ReferralDrop", "1Parrainage", "Super-Parrain", "Parrainage.co", "ReferralCodes"}
+        assert shortcut["text"]["text"] in {"ReferralDrop", "1Parrainage", "Super-Parrain", "Parrainage.co", "ReferralCodes", "Code parrainage"}
         assert "value" not in shortcut
-    assert len(expected_shortcuts) == 5
+    assert len(expected_shortcuts) == 6
+    code_shortcut = next(a for a in actions if a.get("action_id") == "autofresh_open_code_parrainage")
+    assert code_shortcut["text"]["text"] == "Code parrainage"
+    assert ids.count("autofresh_open_code_parrainage") == 1
     for block in payload["blocks"]:
         if block.get("type") == "actions":
             assert len(block["elements"]) <= 5

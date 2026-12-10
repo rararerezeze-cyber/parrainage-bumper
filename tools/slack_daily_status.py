@@ -339,7 +339,8 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
         {"type": "context", "elements": [{"type": "mrkdwn", "text": f"{state} · mis à jour {_paris_time(now)} (Paris) · lecture seule"}]},
     ]
 
-    # Operational actions stay separate from navigation shortcuts.
+    # Keep two compact rows. Code-Parrainage is a direct account shortcut,
+    # placed alongside ReferralCode.tv to avoid an extra row.
     blocks.append(
         {
             "type": "actions",
@@ -348,6 +349,7 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
                 _command_button("Remontées", "Autofresh bump", "bump"),
                 _rctv_button(),
                 command_button("Commandes", "Autofresh menu", origin="daily", suffix="menu"),
+                _account_button("code_parrainage", "Code parrainage", "https://code-parrainage.net/login"),
             ],
         }
     )
