@@ -22,3 +22,49 @@ def test_only_single_decrement_is_proof():
     assert verify_consumed(1, 0)
     for before, after in [(3, 3), (3, 1), (3, 4), (0, 0), (None, 2), (3, None)]:
         assert not verify_consumed(before, after)
+
+
+def test_delayed_quota_confirmation_is_read_only():
+    import asyncio
+    from lib.parrainage_bump_proof import observe_consumption
+
+    reads = iter([5, None, 4])
+    waits = []
+
+    async def read():
+        return next(reads)
+
+    async def sleep(delay):
+        waits.append(delay)
+
+    assert asyncio.run(observe_consumption(5, read, sleep=sleep)) == (True, [5, None, 4])
+    assert waits == [3, 6]
+
+
+def test_bounded_observation_does_not_invent_success():
+    import asyncio
+    from lib.parrainage_bump_proof import observe_consumption
+
+    async def sleep(delay):
+        pass
+
+    async def unchanged():
+        return 5
+
+    async def ambiguous():
+        return 3
+
+    assert asyncio.run(observe_consumption(5, unchanged, sleep=sleep)) == (False, [5] * 5)
+    assert asyncio.run(observe_consumption(5, ambiguous, sleep=sleep)) == (False, [3])
+
+
+def test_session_error_stops_observation():
+    import asyncio
+    import pytest
+    from lib.parrainage_bump_proof import observe_consumption
+
+    async def read():
+        raise RuntimeError("session lost")
+
+    with pytest.raises(RuntimeError, match="session lost"):
+        asyncio.run(observe_consumption(5, read))

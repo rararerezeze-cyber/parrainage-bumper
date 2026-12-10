@@ -320,6 +320,15 @@ def _event_line(event: dict) -> str:
             "Aucune action immédiate."
         )
 
+    if ev == "post_verify_failure" and action == "scheduled_bump":
+        return (
+            f"⚠️ {platform} — remontée non confirmée. Le boost a peut-être été consommé ; "
+            "vérifier le compteur du compte avant toute relance."
+        )
+
+    if ev == "workflow_error" and action == "scheduled_bump":
+        return f"⚠️ {platform} — remontée non effectuée ; consulter le journal de l'exécution."
+
     if ev == "post_verify_failure":
         subject = platform + (f" / {program}" if program else "")
         return (
@@ -558,6 +567,9 @@ def _event_blocks(event: dict) -> list[dict[str, Any]]:
             "bloquée par sécurité. ✅ La remontée de l'annonce continue normalement."
         )
         return _inspection_blocks(event, text)
+
+    if action == "scheduled_bump" and ev in {"post_verify_failure", "workflow_error"}:
+        return _inspection_blocks(event, _event_line(event))
 
     if ev == "post_verify_failure":
         platform = _label_platform(event.get("platform"))

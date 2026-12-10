@@ -139,6 +139,15 @@ jobs:
           SLOT_ID: ${{ steps.idempotency.outputs.slot_id }}
           OUTCOME_FILE: data/captures/bump-autres-site-outcomes.json
 
+      - name: Archive per-site outcome (manual or scheduled)
+        if: always() && steps.idempotency.outputs.should_run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: autofresh-bump-outcome
+          retention-days: 30
+          if-no-files-found: warn
+          path: data/captures/bump-autres-site-outcomes.json
+
       - name: Save notification dedup state
         if: always()
         uses: actions/cache/save@v4
