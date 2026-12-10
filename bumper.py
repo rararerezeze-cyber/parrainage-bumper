@@ -1557,7 +1557,7 @@ async def main():
                 outcomes[site_id] = {
                     "status": "failed",
                     "action_started": action_started,
-                    "safe_to_retry": not action_started,
+                    "safe_to_retry": not action_started and not isinstance(e, NonRetryableError),
                     "error": str(e),
                 }
                 failures.append(f"{site_id}: {e}")

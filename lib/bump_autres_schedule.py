@@ -534,6 +534,12 @@ def format_bump_status_fr(summary: dict[str, Any], *, last_run: dict[str, Any] |
     lines = ["*Bumper Code-Parrainage / Parrainage.co*"]
     lines.append(f"• cycles prévus aujourd'hui : {summary['cycles_planned']}")
     lines.append(f"• cycles déclenchés (pas une preuve de bump) : {summary['cycles_done']}/{summary['cycles_planned']}")
+    recorded = summary.get("per_site_completed") or {}
+    for site, label in (("code", "Code-Parrainage"), ("parrainage", "Parrainage.co")):
+        lines.append(
+            f"• {label} : {recorded.get(site, 0)}/{summary['cycles_planned']} cycles enregistrés "
+            "(historique non réaudité)"
+        )
     if summary.get("next_planned_at"):
         lines.append(f"• prochain passage prévu : {summary['next_planned_at']} (planning aléatoire)")
     else:

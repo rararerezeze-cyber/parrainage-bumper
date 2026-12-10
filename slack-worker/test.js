@@ -473,3 +473,39 @@ test("interactive notification closure visibly replaces the original without arm
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("scheduler wake-up is not lost when KV fails or GitHub rejects dispatch", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  let marker = false;
+  let failRead = true;
+  const env = {
+    GH_DISPATCH_TOKEN: "test-token",
+    GITHUB_REPO: "example/test",
+    IDEMPOTENCY: {
+      get: async () => { if (failRead) throw Error("KV unavailable"); return marker; },
+      put: async () => { marker = true; },
+    },
+  };
+  globalThis.fetch = async () => new Response(null, { status: ++calls === 1 ? 503 : 204 });
+  const wake = async () => {
+    const pending = [];
+    await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 10, 8, 3) }, env,
+      { waitUntil: p => pending.push(p) });
+    await Promise.all(pending);
+  };
+  try {
+    await wake();
+    assert.equal(calls, 1);
+    assert.equal(marker, false);
+    failRead = false;
+    await wake();
+    assert.equal(calls, 2);
+    assert.equal(marker, true);
+    await wake();
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
