@@ -5,7 +5,7 @@ on:
     # Cloudflare is the primary 15-minute wake-up source. This lightweight
     # fallback runs every 30 minutes and dispatches only when Cloudflare has
     # been silent for more than 25 minutes.
-    - cron: "10,40 * * * *"
+    - cron: "13,43 * * * *"
   workflow_dispatch:
 
 concurrency:
@@ -30,7 +30,7 @@ jobs:
           restore-keys: |
             autofresh-notify-dedup-${{ github.workflow }}-
 
-      - name: Check latest Cloudflare scheduler wake-up
+      - name: Check latest scheduler wake-up (all sources)
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           gh api --method POST             "repos/$REPO/actions/workflows/bump_autres_scheduler.yml/dispatches"             -f ref=main
-          echo "::warning::Cloudflare scheduler wake-up was stale; dispatched one GitHub fallback wake-up."
+          echo "::warning::All scheduler wake-up sources were stale; dispatched one GitHub fallback wake-up."
 
       - name: Save notification dedup state
         if: always() && hashFiles('data/notifications/dedup.json') != ''

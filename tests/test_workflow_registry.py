@@ -236,7 +236,7 @@ def test_scheduler_watchdog_is_fallback_only():
     raw = (WORKFLOW_DIR / "autofresh_scheduler_watchdog.yml").read_text(encoding="utf-8")
     assert "bump_autres_scheduler.yml/dispatches" in raw
     assert "age > 25 * 60" in raw
-    assert 'cron: "10,40 * * * *"' in raw
+    assert 'cron: "13,43 * * * *"' in raw
     for forbidden in (
         "SUPER_PARRAIN_PASSWORD",
         "PARRAINAGE_CO_PASSWORD",

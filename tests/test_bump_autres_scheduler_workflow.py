@@ -14,7 +14,7 @@ TEXT = WORKFLOW.read_text(encoding="utf-8")
 def test_has_native_backup_cron_and_serialization_with_cloudflare():
     data = yaml.safe_load(TEXT)
     triggers = data.get(True) or data.get("on") or {}
-    assert triggers["schedule"] == [{"cron": "8,23,38,53 * * * *"}]
+    assert triggers["schedule"] == [{"cron": "11,26,41,56 * * * *"}]
     assert "workflow_dispatch" in triggers
     assert "push" in triggers and triggers["push"]["paths"] == [
         ".github/workflows/bump_autres_scheduler.yml"

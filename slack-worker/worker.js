@@ -109,10 +109,29 @@ export default {
         console.error("scheduler_dedupe_read_failed");
       }
       const result = await dispatchSchedulerWorkflow(env);
+      // A private, sanitized receipt distinguishes a failed dispatch from
+      // an absent cron invocation. Never store credentials or API bodies.
+      const receipt = {
+        scheduled_at: new Date(scheduledTime).toISOString(),
+        observed_at: new Date().toISOString(),
+        accepted: result.ok,
+        http_status: result.status,
+        reason: result.error || (result.ok ? "accepted" : "github_rejected"),
+      };
+      try {
+        if (env.IDEMPOTENCY) {
+          await env.IDEMPOTENCY.put("scheduler:last_wakeup", JSON.stringify(receipt),
+            { expirationTtl: 7 * 86400 });
+        }
+      } catch {
+        console.error("scheduler_receipt_write_failed");
+      }
       if (!result.ok) {
         console.error("scheduler_dispatch_failed", result.status, result.error || "");
-        return;
+        // Mark the scheduled invocation as failed in Cloudflare Cron Events.
+        throw new Error("scheduler_dispatch_failed:" + result.status);
       }
+      console.log("scheduler_dispatch_accepted", receipt.scheduled_at, result.status);
       // Only record a successfully accepted wake-up. Never mark a failed
       // GitHub dispatch as delivered.
       try {

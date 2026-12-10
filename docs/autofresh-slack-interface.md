@@ -101,11 +101,14 @@ genuine SAFE_DIFF, explicit confirmation, and backend post-verification.
 
 ## Bump scheduler reliability
 
-Cloudflare Cron wakes `bump_autres_scheduler.yml` at minutes 03/18/33/48.
-This is only a reliable poll/wake-up layer. It does not replace or alter
-the persisted five random daily slots and cannot turn actual site access
-into a fixed schedule. The duplicate native GitHub cron was removed on
-2026-09-11; Cloudflare is the sole routine wake-up source.
+Cloudflare Cron wakes `bump_autres_scheduler.yml` at minutes 05/20/35/50.
+GitHub has an independent backup at 11/26/41/56, plus a watchdog at 13/43.
+All three only wake the serialized scheduler: the five persisted daily
+slots and platform quotas remain unchanged. After an outage, older missed
+slots are not replayed in a burst. The Worker records a private sanitized
+receipt in KV and marks rejected dispatches as failed Cron Events.
+The deploy workflow verifies the registered cron with the Cloudflare API.
+A successful deploy or dispatch is not proof of a real site boost.
 
 
 ## Interactive scheduled notifications (2026-09-15)

@@ -12,7 +12,8 @@ on:
   # A single concurrency group + persisted slot IDs ensure duplicate polls
   # cannot cause duplicate site actions.
   schedule:
-    - cron: "8,23,38,53 * * * *"
+    # Renew the native schedule registration; keep the same 15-minute cadence.
+    - cron: "11,26,41,56 * * * *"
   workflow_dispatch:
   # A self-change also launches a recovery check for the current UTC day.
   # It follows today's persisted due slot only; it cannot replay completed
