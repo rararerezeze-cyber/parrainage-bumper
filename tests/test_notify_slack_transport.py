@@ -41,7 +41,7 @@ def test_content_prefill_fail_closed_is_logged_but_not_spammed_to_slack():
     assert build_payload(events, "C_TEST") is None
 
 
-def test_missed_slot_notification_says_it_was_recovered_and_needs_no_action():
+def test_missed_slot_notification_does_not_claim_verified_bump():
     events = [
         {
             "schema_version": 1,
@@ -58,8 +58,9 @@ def test_missed_slot_notification_says_it_was_recovered_and_needs_no_action():
 
     assert payload is not None
     text = payload["text"]
-    assert "rattrapé automatiquement" in text
-    assert "Aucune action nécessaire" in text
+    assert "déclenché" in text
+    assert "Remontées non confirmées" in text
+    assert "Aucune action nécessaire" not in text
     assert "missed_slot" not in text
 
 
@@ -193,7 +194,8 @@ def test_missed_slot_rich_notification_remains_non_actionable_for_writes():
     payload = build_payload(events, "C_TEST")
     assert payload is not None
     dumped = str(payload["blocks"])
-    assert "aucune action nécessaire" in dumped
+    assert "remontées non confirmées" in dumped
+    assert "aucune action nécessaire" not in dumped
     actions = _actions(payload)
     commands = [
         __import__("json").loads(a["value"])["command"]

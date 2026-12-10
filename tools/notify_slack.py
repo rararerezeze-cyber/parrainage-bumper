@@ -303,8 +303,8 @@ def _event_line(event: dict) -> str:
 
     if ev == "workflow_error" and action == "missed_slot_catchup":
         return (
-            "⚠️ Bumper Code-Parrainage + Parrainage.co — un créneau a démarré "
-            "en retard puis a été rattrapé automatiquement. Aucune action nécessaire."
+            "⚠️ Bumper Code-Parrainage + Parrainage.co — un créneau a été déclenché "
+            "en retard. Remontées non confirmées à ce stade ; vérifier le bilan."
         )
 
     if (
@@ -577,8 +577,8 @@ def _event_blocks(event: dict) -> list[dict[str, Any]]:
             "text": {
                 "type": "mrkdwn",
                 "text": (
-                    "⚠️ *Bumper — aucune action nécessaire*\n"
-                    "Un créneau a démarré en retard puis a été rattrapé automatiquement."
+                    "⚠️ *Bumper — déclenchement en retard*\n"
+                    "Créneau déclenché ; remontées non confirmées à ce stade."
                 ),
             },
         }]

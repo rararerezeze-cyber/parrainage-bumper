@@ -101,10 +101,26 @@ export default {
     const scheduledTime = Number(controller.scheduledTime) || Date.now();
     const key = schedulerBucketKey(scheduledTime);
     ctx.waitUntil((async () => {
-      if (await seenRecently(env, key, SCHEDULER_DEDUPE_TTL_SECONDS)) return;
+      // A KV outage must not suppress the scheduler heartbeat. The durable
+      // slot ledger remains authoritative; a wake-up is never a site action.
+      try {
+        if (env.IDEMPOTENCY && await env.IDEMPOTENCY.get(key)) return;
+      } catch {
+        console.error("scheduler_dedupe_read_failed");
+      }
       const result = await dispatchSchedulerWorkflow(env);
       if (!result.ok) {
         console.error("scheduler_dispatch_failed", result.status, result.error || "");
+        return;
+      }
+      // Only record a successfully accepted wake-up. Never mark a failed
+      // GitHub dispatch as delivered.
+      try {
+        if (env.IDEMPOTENCY) {
+          await env.IDEMPOTENCY.put(key, "1", { expirationTtl: SCHEDULER_DEDUPE_TTL_SECONDS });
+        }
+      } catch {
+        console.error("scheduler_dedupe_write_failed");
       }
     })());
   },
