@@ -485,7 +485,7 @@ test("scheduler wake-up is not lost when KV fails or GitHub rejects dispatch", a
     GITHUB_REPO: "example/test",
     IDEMPOTENCY: {
       get: async () => { if (failRead) throw Error("KV unavailable"); return marker; },
-      put: async () => { marker = true; },
+      put: async (key) => { if (key !== "scheduler:last_wakeup") marker = true; },
     },
   };
   globalThis.fetch = async () => new Response(null, { status: ++calls === 1 ? 503 : 204 });
@@ -496,7 +496,7 @@ test("scheduler wake-up is not lost when KV fails or GitHub rejects dispatch", a
     await Promise.all(pending);
   };
   try {
-    await wake();
+    await assert.rejects(wake(), /scheduler_dispatch_failed:503/);
     assert.equal(calls, 1);
     assert.equal(marker, false);
     failRead = false;
@@ -505,6 +505,37 @@ test("scheduler wake-up is not lost when KV fails or GitHub rejects dispatch", a
     assert.equal(marker, true);
     await wake();
     assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("scheduler stores only sanitized receipts and fails visibly on invalid dispatch credentials", async () => {
+  const originalFetch = globalThis.fetch;
+  const seen = new Map();
+  const env = {
+    GH_DISPATCH_TOKEN: "test-secret",
+    GITHUB_REPO: "example/test",
+    IDEMPOTENCY: {
+      get: async key => seen.get(key),
+      put: async (key, value) => seen.set(key, value),
+    },
+  };
+  globalThis.fetch = async () => new Response("sensitive provider response", { status: 401 });
+  const pending = [];
+  try {
+    await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 10, 8, 5) },
+      env, { waitUntil: p => pending.push(p) });
+    await assert.rejects(Promise.all(pending), /scheduler_dispatch_failed:401/);
+    const raw = seen.get("scheduler:last_wakeup");
+    const receipt = JSON.parse(raw);
+    assert.equal(receipt.accepted, false);
+    assert.equal(receipt.http_status, 401);
+    assert.equal(receipt.reason, "github_rejected");
+    assert.ok(!raw.includes("test-secret"));
+    assert.ok(!raw.includes("sensitive provider response"));
+    assert.equal(seen.size, 1);
   } finally {
     globalThis.fetch = originalFetch;
   }

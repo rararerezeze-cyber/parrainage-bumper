@@ -31,7 +31,7 @@ def test_production_workflows_use_production_phase():
 
 def test_randomized_scheduler_uses_independent_serialized_wakeups():
     scheduler = _triggers("bump_autres_scheduler.yml")
-    assert scheduler["schedule"] == [{"cron": "8,23,38,53 * * * *"}]
+    assert scheduler["schedule"] == [{"cron": "11,26,41,56 * * * *"}]
     assert "workflow_dispatch" in scheduler
 
     # Cloudflare and GitHub only wake the same persisted scheduler.
@@ -42,7 +42,7 @@ def test_randomized_scheduler_uses_independent_serialized_wakeups():
     assert workflow["concurrency"]["group"] == "parrainage-bumper-autres-scheduler"
     assert workflow["concurrency"]["cancel-in-progress"] is False
     wrangler = (ROOT / "slack-worker" / "wrangler.toml").read_text(encoding="utf-8")
-    assert 'crons = ["3,18,33,48 * * * *"]' in wrangler
+    assert 'crons = ["5,20,35,50 * * * *"]' in wrangler
 
     registry = json.loads((ROOT / "data" / "workflow-registry.json").read_text(encoding="utf-8"))
     row = registry["workflows"]["bump_autres_scheduler.yml"]

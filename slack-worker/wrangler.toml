@@ -11,7 +11,7 @@ GITHUB_REF = "main"
 # Both trigger the same serialized, persisted slot schedule: no extra bump
 # is allowed by a wake-up alone. Redeployment reconciles the Cron Trigger.
 [triggers]
-crons = ["3,18,33,48 * * * *"]
+crons = ["5,20,35,50 * * * *"]
 
 # KV namespace for short-TTL idempotency (Slack retries / double-clicks).
 # Create once: wrangler kv namespace create IDEMPOTENCY

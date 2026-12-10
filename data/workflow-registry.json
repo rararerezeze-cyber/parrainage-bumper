@@ -28,7 +28,7 @@
     "bump_autres_scheduler.yml": {
       "class": "PRODUCTION_SCHEDULED",
       "platform": "code-parrainage,parrainage-co",
-      "note": "Cloudflare cron at minutes 03/18/33/48 plus GitHub cron at 08/23/38/53 as independent failover. Both wake the same serialized persisted random-slot scheduler; due slots carry stable IDs, and overdue backlogs skip old slots to avoid a burst of duplicate real bumps. Own workflow change triggers a one-time self-check."
+      "note": "Cloudflare cron at minutes 05/20/35/50 plus GitHub cron at 11/26/41/56 as independent failover. Both wake the same serialized persisted random-slot scheduler; due slots carry stable IDs, and overdue backlogs skip old slots to avoid a burst of duplicate real bumps. Own workflow change triggers a one-time self-check."
     },
     "bump_referralcode_tv.yml": {
       "class": "PRODUCTION_MANUAL",
@@ -153,7 +153,7 @@
     "autofresh_scheduler_watchdog.yml": {
       "class": "PRODUCTION_SCHEDULED",
       "platform": null,
-      "note": "Lightweight fallback for the Cloudflare wake-up layer. Every 30 minutes it checks the latest bump_autres_scheduler run and dispatches exactly one fallback wake-up only when the primary Cloudflare scheduler has been silent for more than 25 minutes. It never decides site-access timing and never touches a referral platform directly."
+      "note": "Lightweight fallback for the Cloudflare wake-up layer. Every 30 minutes it checks the latest bump_autres_scheduler run and dispatches exactly one fallback wake-up only when all scheduler wake-up sources have been silent for more than 25 minutes. It never decides site-access timing and never touches a referral platform directly."
     },
     "autofresh_daily_status.yml": {
       "class": "PRODUCTION_SCHEDULED",
