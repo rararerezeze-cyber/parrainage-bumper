@@ -7,6 +7,8 @@ The counter confirms quota consumption, not the public position of each ad.
 from __future__ import annotations
 
 import re
+import asyncio
+from collections.abc import Awaitable, Callable
 
 _QUOTA = re.compile(
     r"(?<![\d/])(\d+)\s*/\s*5\s+restante(?:s|\(s\))?\s+aujourd['’]hui",
@@ -29,3 +31,31 @@ def verify_consumed(before: int | None, after: int | None) -> bool:
         and 1 <= before <= 5
         and after == before - 1
     )
+
+
+async def observe_consumption(
+    before: int,
+    read_remaining: Callable[[], Awaitable[int | None]],
+    *,
+    delays: tuple[float, ...] = (0, 3, 6, 12, 20),
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+) -> tuple[bool, list[int | None]]:
+    """Read-only bounded observation; never issue or replay the boost.
+
+    A stale/missing quota can settle after the redirect. An unexpected valid
+    change (reset or multiple boosts) cannot prove this specific action.
+    Exceptions from the reader (auth loss, rate limit, etc.) propagate.
+    """
+    observations: list[int | None] = []
+    if not 1 <= before <= 5:
+        return False, observations
+    for delay in delays:
+        if delay:
+            await sleep(delay)
+        after = await read_remaining()
+        observations.append(after)
+        if verify_consumed(before, after):
+            return True, observations
+        if after is not None and after != before:
+            break
+    return False, observations

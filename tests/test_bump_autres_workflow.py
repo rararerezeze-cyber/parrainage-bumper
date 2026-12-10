@@ -118,3 +118,11 @@ def test_ledger_persistence_uses_isolated_checkout_helper():
 
 def test_checkout_reads_current_main_for_queued_duplicate_runs():
     assert "ref: main" in TEXT
+
+
+def test_manual_and_scheduled_outcomes_are_archived_even_on_failure():
+    step = _slice_between("Archive per-site outcome (manual or scheduled)", "Save notification dedup state")
+    assert "always()" in step
+    assert "slot_id !=" not in step
+    assert "autofresh-bump-outcome" in step
+    assert "data/captures/bump-autres-site-outcomes.json" in step

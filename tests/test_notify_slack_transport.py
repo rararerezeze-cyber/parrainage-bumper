@@ -393,3 +393,15 @@ def test_closed_then_reopened_super_pending_is_reported(monkeypatch, tmp_path):
         "level": "INFO", "event": "pending_created",
         "platform": "super-parrain", "program": "totalenergies",
     }], "C_TEST") is not None
+
+
+def test_unconfirmed_bump_warns_without_claiming_failure_or_suggesting_replay():
+    payload = build_payload([{
+        "level": "WARNING", "platform": "parrainage-co",
+        "event": "post_verify_failure", "action": "scheduled_bump",
+        "result": "BUMP_UNCONFIRMED", "block_reason": "bump_result_unknown",
+    }], "C_TEST")
+    assert payload is not None
+    assert "remontée non confirmée" in payload["text"]
+    assert "peut-être été consommé" in payload["text"]
+    assert "avant toute relance" in payload["text"]

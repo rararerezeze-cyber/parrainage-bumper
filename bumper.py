@@ -1127,7 +1127,7 @@ async def run_parrainage(browser):
             else:
                 log.info("  Cookie valid")
 
-            from lib.parrainage_bump_proof import parse_remaining, verify_consumed
+            from lib.parrainage_bump_proof import parse_remaining, observe_consumption
 
             # Read the official account counter before touching the action.
             # An absent/ambiguous counter or exhausted quota means no write.
@@ -1158,14 +1158,24 @@ async def run_parrainage(browser):
                     )
                 if "/login" in page.url:
                     raise RuntimeError("Session expiree pendant boost-all")
-                await human_sleep(2, 4)
-                await page.goto(account_url, wait_until="domcontentloaded", timeout=30000)
-                if "/login" in page.url:
-                    raise RuntimeError("Session expiree pendant verification")
-                after = parse_remaining(await page.inner_text("body"))
-                if not verify_consumed(before, after):
-                    raise RuntimeError("Boost non verifie: compteur serveur inchange, absent ou ambigu")
-                log.info("  Boost verifie par compteur serveur: %s -> %s/5 restantes", before, after)
+                async def read_remaining():
+                    # Only re-read the account page, never the boost URL.
+                    from lib.auth_policy import detect_cloudflare_challenge
+                    response = await page.goto(account_url, wait_until="domcontentloaded", timeout=15000)
+                    if not response or response.status != 200:
+                        raise RuntimeError(f"Lecture quota HTTP {response.status if response else 'sans reponse'}")
+                    if "/login" in page.url or await detect_cloudflare_challenge(page):
+                        raise RuntimeError("Session perdue ou protection pendant verification")
+                    # Give asynchronously rendered counters a chance to appear.
+                    await asyncio.sleep(1)
+                    value = parse_remaining(await page.inner_text("body", timeout=5000))
+                    log.info("  Quota serveur apres (lecture seule): %s/5", value if value is not None else "illisible")
+                    return value
+
+                confirmed, observations = await observe_consumption(before, read_remaining)
+                if not confirmed:
+                    raise RuntimeError(f"Boost non confirme: avant={before}, lectures={observations}; aucun rejeu")
+                log.info("  Boost verifie par compteur serveur: %s -> %s/5 restantes", before, observations[-1])
             except Exception as exc:
                 raise NonRetryableError(
                     f"Resultat inconnu apres requete boost-all: {exc}"
@@ -1561,6 +1571,17 @@ async def main():
                     "error": str(e),
                 }
                 failures.append(f"{site_id}: {e}")
+                if site_id in {"code", "parrainage"}:
+                    # Do not publish raw exception strings (may contain URLs or secrets).
+                    _notify(
+                        "WARNING" if action_started else "ERROR",
+                        "post_verify_failure" if action_started else "workflow_error",
+                        platform=PLATFORM_IDS[site_id],
+                        action="scheduled_bump",
+                        result="BUMP_UNCONFIRMED" if action_started else "BUMP_NOT_STARTED",
+                        block_reason="bump_result_unknown" if action_started else "bump_not_started",
+                        source="bumper.main",
+                    )
             await human_sleep(2, 5)
 
         await browser.close()
