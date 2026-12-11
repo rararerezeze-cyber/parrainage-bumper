@@ -208,12 +208,25 @@ jobs:
             echo "no staged file changes"
           else
             git commit -m "chore(autofresh): persist verified batch reconciliation"
-            if ! git pull --rebase origin "${{ github.ref_name }}"; then
-              echo "::error::git pull --rebase failed -- batch reconciliation state was NOT pushed."
+            # The writer may leave unrelated tracked audit files dirty.
+            # Publish the allowlisted commit from a disposable clean worktree.
+            # Never stash, discard, stage or publish unrelated runner state.
+            publish="$(mktemp -d)"
+            cleanup() {
+              git worktree remove --force "$publish" >/dev/null 2>&1 || true
+            }
+            trap cleanup EXIT
+            git worktree add --detach "$publish" HEAD
+            if ! git -C "$publish" fetch origin "${{ github.ref_name }}"; then
+              echo "::error::Could not fetch remote before publishing batch state."
               exit 1
             fi
-            if ! git push; then
-              echo "::error::git push failed -- batch reconciliation state was NOT pushed."
+            if ! git -C "$publish" rebase FETCH_HEAD; then
+              echo "::error::Batch state conflicts with remote changes; no state pushed."
+              exit 1
+            fi
+            if ! git -C "$publish" push origin "HEAD:refs/heads/${{ github.ref_name }}"; then
+              echo "::error::Batch reconciliation state was NOT pushed."
               exit 1
             fi
           fi

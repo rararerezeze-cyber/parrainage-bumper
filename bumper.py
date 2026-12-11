@@ -1127,7 +1127,7 @@ async def run_parrainage(browser):
             else:
                 log.info("  Cookie valid")
 
-            from lib.parrainage_bump_proof import parse_remaining, observe_consumption
+            from lib.parrainage_bump_proof import parse_remaining, observe_consumption, quota_diagnostics
 
             # Read the official account counter before touching the action.
             # An absent/ambiguous counter or exhausted quota means no write.
@@ -1158,18 +1158,30 @@ async def run_parrainage(browser):
                     )
                 if "/login" in page.url:
                     raise RuntimeError("Session expiree pendant boost-all")
+                first_read = True
+
                 async def read_remaining():
-                    # Only re-read the account page, never the boost URL.
+                    nonlocal first_read
+                    # Keep the actual redirected account response on the
+                    # first read. Reloading immediately can lose its counter.
+                    # Every later read is the account page, never the action.
                     from lib.auth_policy import detect_cloudflare_challenge
-                    response = await page.goto(account_url, wait_until="domcontentloaded", timeout=15000)
-                    if not response or response.status != 200:
-                        raise RuntimeError(f"Lecture quota HTTP {response.status if response else 'sans reponse'}")
+                    from urllib.parse import urlsplit
+                    already_on_account = urlsplit(page.url).path.rstrip("/") == "/account/offers"
+                    if not (first_read and already_on_account):
+                        response = await page.goto(account_url, wait_until="domcontentloaded", timeout=15000)
+                        if not response or response.status != 200:
+                            raise RuntimeError(f"Lecture quota HTTP {response.status if response else 'sans reponse'}")
+                    first_read = False
                     if "/login" in page.url or await detect_cloudflare_challenge(page):
                         raise RuntimeError("Session perdue ou protection pendant verification")
                     # Give asynchronously rendered counters a chance to appear.
                     await asyncio.sleep(1)
-                    value = parse_remaining(await page.inner_text("body", timeout=5000))
+                    account_text = await page.inner_text("body", timeout=5000)
+                    value = parse_remaining(account_text)
                     log.info("  Quota serveur apres (lecture seule): %s/5", value if value is not None else "illisible")
+                    if value is None:
+                        log.info("  Diagnostic quota visible (sans texte compte): %s", quota_diagnostics(account_text))
                     return value
 
                 confirmed, observations = await observe_consumption(before, read_remaining)

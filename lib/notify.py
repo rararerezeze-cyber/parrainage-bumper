@@ -206,7 +206,28 @@ def dedup_key(record: dict[str, Any]) -> str:
         str(record.get(k) or "")
         for k in ("level", "platform", "program", "event", "field", "new_value", "block_reason")
     ]
+    if record.get("event") == EVENT_MONITOR_REAL_SAFE_DIFF:
+        # A proof upgrade is a different notification; a repeated unsupported
+        # value is not a new event merely because its observation count grows.
+        parts.append("evidence" if _monitor_evidence_ready(record) else "unconfirmed")
     return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()[:32]
+
+
+def _monitor_evidence_ready(record: dict[str, Any]) -> bool:
+    from lib.monitor.evidence import evidence_reviewable
+    try:
+        return evidence_reviewable(
+            field=str(record.get("field") or ""),
+            observed=record.get("new_value"),
+            excerpt=record.get("source_excerpt"),
+            source_url=record.get("source_url"),
+            observations=int(record.get("evidence_count") or 0),
+            source_class=str(record.get("source_class") or ""),
+            confidence=str(record.get("confidence") or ""),
+            parser_tests_passed=record.get("parser_tests_passed") is True,
+        )
+    except (TypeError, ValueError):
+        return False
 
 
 def dedup_ttl_seconds(event: str) -> int:
@@ -245,7 +266,10 @@ def is_duplicate(record: dict[str, Any], *, now: datetime | None = None) -> bool
         return False
     if previous.tzinfo is None:
         previous = previous.replace(tzinfo=timezone.utc)
-    return (now - previous).total_seconds() < dedup_ttl_seconds(record.get("event", ""))
+    ttl = dedup_ttl_seconds(record.get("event", ""))
+    if record.get("event") == EVENT_MONITOR_REAL_SAFE_DIFF and not _monitor_evidence_ready(record):
+        ttl = 7 * 86400
+    return (now - previous).total_seconds() < ttl
 
 
 def build_event(
