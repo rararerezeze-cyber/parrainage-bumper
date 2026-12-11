@@ -11,17 +11,28 @@ import asyncio
 from collections.abc import Awaitable, Callable
 
 _QUOTA = re.compile(
-    r"(?<![\d/])(\d+)\s*/\s*5\s+restante(?:s|\(s\))?\s+aujourd['’]hui",
+    r"(?<![\d/])(\d+)\s*/\s*5\s+(?:boost(?:s|\(s\))?\s+)?restant(?:e)?(?:s|\(s\))?\s+aujourd['’]\s*hui",
     re.IGNORECASE,
 )
 
 
 def parse_remaining(text: str) -> int | None:
-    values = {int(value) for value in _QUOTA.findall(text or "")}
+    normalized = (text or "").replace("\u200b", "").replace("\ufeff", "")
+    values = {int(value) for value in _QUOTA.findall(normalized)}
     if len(values) != 1:
         return None
     value = next(iter(values))
     return value if 0 <= value <= 5 else None
+
+
+def quota_diagnostics(text: str) -> dict:
+    """Only numeric candidates and boolean labels, never account text."""
+    text = text or ""
+    return {
+        "numeric_candidates": sorted({int(x) for x in re.findall(r"(?<![\d/])(\d{1,2})\s*/\s*5(?!\d)", text)}),
+        "has_remaining_label": bool(re.search(r"restant", text, re.I)),
+        "has_boost_control": "remonter toutes mes annonces" in text.casefold(),
+    }
 
 
 def verify_consumed(before: int | None, after: int | None) -> bool:

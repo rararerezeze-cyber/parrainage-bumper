@@ -56,7 +56,13 @@ def test_two_failed_writer_runs_retain_streak_history_and_partial_baselines(tmp_
         mappings = runner / "data/platform-mappings"
         mappings.mkdir(exist_ok=True)
         (mappings / "verified.json").write_text(json.dumps({"verified_run": streak, "personal_code": "unchanged"}))
+        # A writer may update unrelated tracked audit files: preserve the
+        # local content without staging or publishing it.
+        (runner / "initial.txt").write_text("unrelated writer audit")
         shell(reconcile)
+        assert (runner / "initial.txt").read_text() == "unrelated writer audit"
+        assert git("show", "main:initial.txt", cwd=remote).stdout == "initial"
+        (runner / "initial.txt").write_text("initial")
         persisted = json.loads(git("show", "main:data/monitor/last-observations.json", cwd=remote).stdout)
         assert persisted["igraal"]["live_high_streak"] == streak
         history = git("show", "main:data/monitor/history.jsonl", cwd=remote).stdout.splitlines()

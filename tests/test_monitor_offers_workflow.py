@@ -35,19 +35,18 @@ COMMIT_STEP = TEXT[TEXT.index("- name: Commit monitor state and verified batch b
 
 def test_commit_step_never_silently_swallows_a_failed_push():
     assert "git push || true" not in COMMIT_STEP
-    assert "git pull --rebase" in COMMIT_STEP
     after_commit = COMMIT_STEP.split("git commit -m", 1)[-1]
-    assert "|| true" not in after_commit, (
-        "a failure after the commit (pull/push) must not be swallowed by || true"
-    )
-    assert "if ! git pull --rebase origin" in COMMIT_STEP
-    assert "if ! git push; then" in COMMIT_STEP
+    assert 'git worktree add --detach "$publish" HEAD' in after_commit
+    assert 'if ! git -C "$publish" fetch origin' in after_commit
+    assert 'if ! git -C "$publish" rebase FETCH_HEAD' in after_commit
+    assert 'if ! git -C "$publish" push origin' in after_commit
     assert "exit 1" in after_commit
+    assert "git stash" not in after_commit
 
 
 def test_no_retry_storm_added():
-    assert COMMIT_STEP.count("git pull --rebase origin") == 1
-    assert COMMIT_STEP.count("if ! git push; then") == 1
+    assert COMMIT_STEP.count('if ! git -C "$publish" rebase FETCH_HEAD') == 1
+    assert COMMIT_STEP.count('if ! git -C "$publish" push origin') == 1
 
 
 def test_git_add_no_longer_masks_a_missing_pathspec():

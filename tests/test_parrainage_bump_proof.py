@@ -68,3 +68,12 @@ def test_session_error_stops_observation():
 
     with pytest.raises(RuntimeError, match="session lost"):
         asyncio.run(observe_consumption(5, read))
+
+
+def test_quota_variants_and_private_diagnostics():
+    from lib.parrainage_bump_proof import quota_diagnostics
+    assert parse_remaining("3/5 boosts restants aujourd’hui") == 3
+    assert parse_remaining("3/5 restant(s) aujourd'hui") == 3
+    assert parse_remaining("3/5") is None
+    d = quota_diagnostics("private offer title; 3/5 boosts")
+    assert d == {"numeric_candidates": [3], "has_remaining_label": False, "has_boost_control": False}

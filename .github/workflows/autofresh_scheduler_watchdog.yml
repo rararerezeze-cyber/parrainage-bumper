@@ -7,6 +7,11 @@ on:
     # been silent for more than 25 minutes.
     - cron: "13,43 * * * *"
   workflow_dispatch:
+  # A configuration change runs a read-only diagnostic, not a site action.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/autofresh_scheduler_watchdog.yml'
 
 concurrency:
   group: autofresh-scheduler-watchdog
@@ -62,7 +67,7 @@ jobs:
           echo "dispatch=$should_dispatch" >> "$GITHUB_OUTPUT"
 
       - name: Dispatch scheduler fallback
-        if: steps.check.outputs.dispatch == '1'
+        if: steps.check.outputs.dispatch == '1' && github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -70,6 +75,19 @@ jobs:
           set -euo pipefail
           gh api --method POST             "repos/$REPO/actions/workflows/bump_autres_scheduler.yml/dispatches"             -f ref=main
           echo "::warning::All scheduler wake-up sources were stale; dispatched one GitHub fallback wake-up."
+
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push' || steps.check.outputs.dispatch == '1'
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'push' || steps.check.outputs.dispatch == '1'
+        with:
+          python-version: "3.11"
+      - name: Read Cloudflare scheduler receipt and verify registration
+        if: github.event_name == 'push' || steps.check.outputs.dispatch == '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python tools/check_cloudflare_scheduler.py --require-fresh-receipt
 
       - name: Save notification dedup state
         if: always() && hashFiles('data/notifications/dedup.json') != ''

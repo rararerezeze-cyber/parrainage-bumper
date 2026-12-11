@@ -1,7 +1,9 @@
 """Read-only deployment diagnostics; no secrets or response bodies in logs."""
 from __future__ import annotations
 
+import argparse
 import json
+from datetime import datetime, timezone
 import os
 import tomllib
 import urllib.error
@@ -29,6 +31,9 @@ def read_json(path: str) -> tuple[int, dict | list | None]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--require-fresh-receipt', action='store_true')
+    args = parser.parse_args()
     account = urllib.parse.quote(os.environ["CLOUDFLARE_ACCOUNT_ID"], safe="")
     name = urllib.parse.quote(CONFIG["name"], safe="")
     base = f"/accounts/{account}/workers/scripts/{name}"
@@ -54,10 +59,10 @@ def main() -> int:
     key = urllib.parse.quote("scheduler:last_wakeup", safe="")
     status, receipt = read_json(f"/accounts/{account}/storage/kv/namespaces/{ns}/values/{key}")
     print(f"cloudflare_scheduler_receipt_http={status}")
+    fresh_accepted = False
     if status == 200 and isinstance(receipt, dict):
         # Strictly allow-list types and fields. Never print raw API responses.
         for field in ("scheduled_at", "observed_at"):
-            from datetime import datetime
             try:
                 value = datetime.fromisoformat(str(receipt[field]).replace("Z", "+00:00"))
                 print(f"{field}={value.isoformat()}")
@@ -67,8 +72,19 @@ def main() -> int:
             value = receipt.get(field)
             if type(value) in (bool, int):
                 print(f"{field}={value}")
+        try:
+            observed = datetime.fromisoformat(str(receipt["observed_at"]).replace("Z", "+00:00"))
+            age = (datetime.now(timezone.utc) - observed).total_seconds()
+            fresh_accepted = 0 <= age <= 45 * 60 and receipt.get("accepted") is True
+            print(f"cloudflare_receipt_age_seconds={int(age)}")
+        except (KeyError, ValueError, TypeError):
+            pass
     else:
         print("No readable scheduler receipt yet; registration is not execution proof.")
+    print(f"cloudflare_fresh_accepted_receipt={fresh_accepted}")
+    if args.require_fresh_receipt and not fresh_accepted:
+        print("::error::No recent accepted Cloudflare scheduler wake-up; inspect Cron Events or dispatch authorization.")
+        return 1
     return 0 if cron_ok and token_present is not False else 1
 
 

@@ -278,3 +278,23 @@ def test_notification_outbox_is_gitignored():
 
     gitignore = (Path(__file__).resolve().parents[1] / ".gitignore").read_text(encoding="utf-8")
     assert "data/notifications/" in gitignore
+
+
+def test_unconfirmed_monitor_signal_is_quiet_for_seven_days_but_proof_upgrade_is_new():
+    from datetime import datetime, timedelta, timezone
+    from lib import notify
+    now = datetime.now(timezone.utc)
+    unconfirmed = notify.build_event(
+        "WARNING", notify.EVENT_MONITOR_REAL_SAFE_DIFF, program="winamax",
+        field="referee_reward", new_value="10 €", evidence_count=40,
+    )
+    notify._save_dedup({notify.dedup_key(unconfirmed): (now - timedelta(days=1)).isoformat()})
+    assert notify.is_duplicate(unconfirmed, now=now)
+    assert not notify.is_duplicate(unconfirmed, now=now + timedelta(days=7))
+    upgraded = {**unconfirmed, "source_url": "https://example.com/referral",
+                "source_excerpt": "Le filleul reçoit 10 € de bonus de parrainage.",
+                "source_class": "VERIFIED_OFFICIAL", "confidence": "HIGH",
+                "parser_tests_passed": True}
+    assert notify.dedup_key(upgraded) != notify.dedup_key(unconfirmed)
+    assert not notify.is_duplicate(upgraded, now=now)
+    assert not notify.is_duplicate({**unconfirmed, "new_value": "20 €"}, now=now)
