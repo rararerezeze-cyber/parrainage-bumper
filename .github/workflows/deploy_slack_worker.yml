@@ -58,3 +58,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: python tools/check_cloudflare_scheduler.py
+
+
+      - name: Recover rejected dispatch token if a dedicated replacement is configured
+        if: steps.cloudflare.outputs.available == '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AUTOFRESH_GH_DISPATCH_TOKEN: ${{ secrets.AUTOFRESH_GH_DISPATCH_TOKEN }}
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+        run: python tools/repair_cloudflare_dispatch_token.py
