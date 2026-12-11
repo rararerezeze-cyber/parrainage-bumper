@@ -80,3 +80,21 @@ Pure-function tests only (signature verification against Slack's own
 documented worked example, allowlist parsing, dispatch-body shape,
 confirm-button payload parsing, command safety filter). No live Slack or
 GitHub calls.
+
+
+### Recovering a rejected GitHub dispatch token
+
+The scheduler receipt records only timestamp and HTTP status. HTTP 401
+means GitHub rejected the Worker credential. A successful deployment is
+not proof that dispatch authentication works.
+
+If the same dedicated credential is already stored as a GitHub Actions
+secret named AUTOFRESH_GH_DISPATCH_TOKEN (or GH_DISPATCH_TOKEN), the
+deployment workflow may restore it to the existing Worker binding only
+after an actual read-only CI dispatch succeeds. The repair is gated on
+a recorded 401/403; it never uses the transient job GITHUB_TOKEN.
+No credential value or API response body is logged.
+Otherwise generate a fine-grained GitHub PAT for this repository with
+Actions: Read and write, and replace GH_DISPATCH_TOKEN in Cloudflare
+Workers & Pages → autofresh-slack → Settings → Variables and Secrets.
+Never paste the token into chat or commit it to the repository.
