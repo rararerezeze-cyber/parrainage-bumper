@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-12T01:30:56.713794+00:00",
+  "note": "Accepted public monitor values. Precedence: PLATFORM_OPERATOR > GLOBAL_OPERATOR > ACCEPTED_PUBLIC_MONITOR_VALUE > CANONICAL. Never personal_code/link.",
+  "programs": {
+    "winamax": {
+      "referee_reward": "10 € bonus + 10 € freebets"
+    }
+  }
+}

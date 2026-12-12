@@ -1,10 +1,249 @@
 {
-  "ok": true,
-  "applied": false,
-  "reason": "observation_only",
-  "accepted_count": 0,
+  "ok": false,
+  "applied": true,
+  "accepted_count": 1,
+  "accepted_rows": [
+    {
+      "program": "winamax",
+      "field": "referee_reward",
+      "value": "10 € bonus + 10 € freebets"
+    }
+  ],
+  "eligible_candidates": 1,
+  "rejected_candidates": 2,
+  "scope": "ALL_VERIFIED",
+  "routes": {
+    "safe_diffs": [
+      {
+        "platform": "1parrainage",
+        "program": "winamax",
+        "language": "fr",
+        "changed_fields": {
+          "referee_reward": {
+            "old": "50 € à l’inscription avec le parrainage + premier pari remboursé jusqu’à 100 € en CASH",
+            "new": "10 € bonus + 10 € freebets",
+            "source": "ACCEPTED_PUBLIC_MONITOR_VALUE"
+          }
+        },
+        "route": "AUTO_ON_SAFE_DIFF",
+        "runtime_route": "AUTO_ON_SAFE_DIFF",
+        "human_command": null
+      },
+      {
+        "platform": "code-parrainage",
+        "program": "winamax",
+        "language": "fr",
+        "changed_fields": {
+          "referee_reward": {
+            "old": "50 € à l’inscription + premier pari remboursé jusqu’à 100 en CASH € ✅",
+            "new": "10 € bonus + 10 € freebets",
+            "source": "ACCEPTED_PUBLIC_MONITOR_VALUE"
+          }
+        },
+        "route": "AUTO_ON_SAFE_DIFF",
+        "runtime_route": "AUTO_ON_SAFE_DIFF",
+        "human_command": null
+      },
+      {
+        "platform": "parrainage-co",
+        "program": "winamax",
+        "language": "fr",
+        "changed_fields": {
+          "referee_reward": {
+            "old": "50 € à l’inscription + premier pari remboursé jusqu’à 100 en CASH € ✅",
+            "new": "10 € bonus + 10 € freebets",
+            "source": "ACCEPTED_PUBLIC_MONITOR_VALUE"
+          }
+        },
+        "route": "AUTO_ON_SAFE_DIFF",
+        "runtime_route": "AUTO_ON_SAFE_DIFF",
+        "human_command": null
+      },
+      {
+        "platform": "super-parrain",
+        "program": "winamax",
+        "language": "fr",
+        "changed_fields": {
+          "referee_reward": {
+            "old": "50 € à l’inscription + premier pari remboursé jusqu’à 100 en CASH € ✅",
+            "new": "10 € bonus + 10 € freebets",
+            "source": "ACCEPTED_PUBLIC_MONITOR_VALUE"
+          }
+        },
+        "route": "FUSED_UPDATE_BUMP",
+        "runtime_route": "FUSED_UPDATE_BUMP",
+        "human_command": null
+      }
+    ],
+    "platform_routes": {
+      "1parrainage": {
+        "route": "AUTO_ON_SAFE_DIFF",
+        "runtime_route": "AUTO_ON_SAFE_DIFF",
+        "programs": [
+          "igraal",
+          "totalenergies",
+          "winamax"
+        ]
+      },
+      "code-parrainage": {
+        "route": "AUTO_ON_SAFE_DIFF",
+        "runtime_route": "AUTO_ON_SAFE_DIFF",
+        "programs": [
+          "igraal",
+          "totalenergies",
+          "winamax"
+        ]
+      },
+      "parrainage-co": {
+        "route": "AUTO_ON_SAFE_DIFF",
+        "runtime_route": "AUTO_ON_SAFE_DIFF",
+        "programs": [
+          "igraal",
+          "totalenergies",
+          "winamax"
+        ]
+      },
+      "referralcode-tv": {
+        "route": "HUMAN_SAVE_REQUIRED",
+        "runtime_route": "HUMAN_SAVE_REQUIRED",
+        "programs": [
+          "igraal",
+          "kraken"
+        ]
+      },
+      "referralcodes": {
+        "route": "NEVER_AUTO_COMMIT",
+        "runtime_route": "NEVER_AUTO_COMMIT",
+        "programs": [
+          "kraken"
+        ]
+      },
+      "referraldrop": {
+        "route": "MANUAL",
+        "runtime_route": "AUTH_BLOCKED_MANUAL",
+        "programs": []
+      },
+      "super-parrain": {
+        "route": "FUSED_UPDATE_BUMP",
+        "runtime_route": "FUSED_UPDATE_BUMP",
+        "programs": [
+          "totalenergies",
+          "winamax"
+        ]
+      }
+    },
+    "auto_writers": [
+      "1parrainage",
+      "code-parrainage",
+      "parrainage-co"
+    ],
+    "super_fused": true,
+    "rctv_human": true
+  },
+  "writer_results": [
+    {
+      "platform": "1parrainage",
+      "program": "winamax",
+      "field": "referee_reward",
+      "ok": true,
+      "post_match": true,
+      "error": null,
+      "route": "AUTO_ON_SAFE_DIFF",
+      "action": "SYNC_VERIFIED_NO_SAVE",
+      "writes_performed": 0,
+      "confirmed_field": "referee_reward",
+      "changed_fields": {
+        "referee_reward": {
+          "old": "50 € à l’inscription avec le parrainage + premier pari remboursé jusqu’à 100 € en CASH",
+          "new": "10 € bonus + 10 € freebets"
+        }
+      },
+      "occurrence_results": [
+        {
+          "edit_url": "https://www.1parrainage.com/espace_parrain/parrainages/edit/1861968/",
+          "saved": false,
+          "account_values_present": true,
+          "account_body_match": true,
+          "ok": true,
+          "steps": [
+            "live_replace={\"referee_reward\":{\"expected_spans\":1,\"replaced_spans\":0,\"already_present\":true,\"old\":\"50 € à l’inscription avec le parrainage + premier pari remboursé jusqu’à 100 € en CASH\",\"new\":\"10 € bonus + 10 € freebets\"}}",
+            "already_current_no_save"
+          ]
+        },
+        {
+          "public": {
+            "offer_id": "400",
+            "values_present": true,
+            "ok": true
+          }
+        }
+      ],
+      "baseline": {
+        "golden": null,
+        "golden_written": false,
+        "mapping": "data/platform-mappings/1parrainage.winamax.fr.json",
+        "persisted_at": "2026-12-12T01:31:16.018212+00:00",
+        "edit_urls": [
+          "https://www.1parrainage.com/espace_parrain/parrainages/edit/1861968/"
+        ],
+        "public_offer_ids": [
+          "400"
+        ]
+      },
+      "baseline_persisted": true
+    },
+    {
+      "platform": "code-parrainage",
+      "program": "winamax",
+      "field": "referee_reward",
+      "ok": false,
+      "post_match": null,
+      "error": "slider captcha non resolu (pas de contournement anti-bot)",
+      "route": "AUTO_ON_SAFE_DIFF",
+      "action": "FAILED",
+      "writes_performed": null,
+      "confirmed_field": "referee_reward",
+      "changed_fields": {
+        "referee_reward": {
+          "old": "50 € à l’inscription + premier pari remboursé jusqu’à 100 en CASH € ✅",
+          "new": "10 € bonus + 10 € freebets"
+        }
+      },
+      "occurrence_results": null
+    },
+    {
+      "platform": "parrainage-co",
+      "program": "winamax",
+      "field": "referee_reward",
+      "ok": true,
+      "post_match": true,
+      "error": null,
+      "route": "AUTO_ON_SAFE_DIFF",
+      "action": "SYNC_VERIFIED_NO_SAVE",
+      "writes_performed": 0,
+      "confirmed_field": "referee_reward",
+      "changed_fields": {
+        "referee_reward": {
+          "old": "50 € à l’inscription + premier pari remboursé jusqu’à 100 en CASH € ✅",
+          "new": "10 € bonus + 10 € freebets"
+        }
+      },
+      "occurrence_results": null,
+      "baseline": {
+        "golden": "data/platform-templates/parrainage-co/winamax.fr.golden.txt",
+        "golden_written": true,
+        "mapping": "data/platform-mappings/parrainage-co.winamax.fr.json",
+        "persisted_at": "2026-12-12T01:32:57.325430+00:00",
+        "edit_urls": [],
+        "public_offer_ids": []
+      },
+      "baseline_persisted": true
+    }
+  ],
   "verified_writes": 0,
-  "failed_writes": 0,
-  "generated_at": "2026-12-11T10:16:14.010351+00:00",
-  "run_id": "48761893279"
+  "reconciled_without_save": 2,
+  "failed_writes": 1,
+  "live_writes_performed": 0,
+  "generated_at": "2026-12-12T01:32:57.326019+00:00",
+  "run_id": "48913145893"
 }
