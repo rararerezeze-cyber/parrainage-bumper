@@ -39,7 +39,7 @@ def test_slots_are_unique_times():
     assert len(set(times)) == 5
 
 
-def test_all_slots_fall_within_the_target_utc_day():
+def test_all_slots_fall_within_the_target_paris_day():
     day = date(2026, 8, 31)
     slots = sched.generate_slots(day, now=MIDNIGHT, rng=random.Random(1))
     start, end = sched._day_bounds(day)
@@ -121,7 +121,7 @@ def test_generation_exactly_at_bucket_tail_never_raises():
 
 def test_persists_after_restart_same_period_returns_identical_slots():
     """Simulates a process restart: a second, independent call for the
-    same UTC day must return byte-identical planned_at values -- never a
+    same Paris day must return byte-identical planned_at values -- never a
     reroll."""
     first = sched.ensure_schedule_for(MIDNIGHT, rng=random.Random(1))
     # New RNG instance (simulating a fresh process) -- must be irrelevant
@@ -156,11 +156,11 @@ def test_stale_prior_day_slots_never_leak_into_a_new_periods_due_list():
 
 # --- due_undispatched_slots / mark_dispatched: catch-up + no double-dispatch
 
-def test_missed_slot_is_detected_as_due_regardless_of_how_late():
+def test_missed_slot_is_due_before_the_paris_cutoff():
     schedule = sched.ensure_schedule_for(MIDNIGHT, rng=random.Random(1))
-    much_later = MIDNIGHT + timedelta(hours=23)
+    much_later = MIDNIGHT + timedelta(hours=20, minutes=45)
     due = sched.due_undispatched_slots(schedule, much_later)
-    # every slot whose time has passed by 23h in is due -- a slot missed
+    # every slot whose time has passed before cutoff is due -- a slot missed
     # by hours is caught exactly like one missed by seconds.
     assert len(due) == sum(
         1 for s in schedule["slots"]
@@ -171,7 +171,7 @@ def test_missed_slot_is_detected_as_due_regardless_of_how_late():
 
 def test_marking_dispatched_removes_it_from_the_due_list():
     schedule = sched.ensure_schedule_for(MIDNIGHT, rng=random.Random(1))
-    later = MIDNIGHT + timedelta(hours=23)
+    later = MIDNIGHT + timedelta(hours=20, minutes=45)
     due = sched.due_undispatched_slots(schedule, later)
     assert due
     slot = due[0]
@@ -185,7 +185,7 @@ def test_double_poll_of_the_same_slot_dispatches_only_once():
     together (or a re-run against the same persisted state) must not both
     treat the same slot as due once the first has marked it dispatched."""
     schedule = sched.ensure_schedule_for(MIDNIGHT, rng=random.Random(1))
-    now = MIDNIGHT + timedelta(hours=23)
+    now = MIDNIGHT + timedelta(hours=20, minutes=45)
     due_first_poll = sched.due_undispatched_slots(schedule, now)
     assert due_first_poll
     for slot in due_first_poll:
@@ -218,7 +218,7 @@ def test_no_due_slots_when_all_are_in_the_future():
 
 def test_summarize_reports_planned_and_done_counts():
     schedule = sched.ensure_schedule_for(MIDNIGHT, rng=random.Random(1))
-    now = MIDNIGHT + timedelta(hours=23)
+    now = MIDNIGHT + timedelta(hours=20, minutes=45)
     due = sched.due_undispatched_slots(schedule, now)
     for slot in due:
         schedule = sched.mark_dispatched(schedule, slot["index"], now=now)
@@ -249,7 +249,7 @@ def test_format_bump_status_fr_never_claims_run_plus_five_hours():
 
 def test_format_bump_status_fr_surfaces_catchup_and_errors():
     schedule = sched.ensure_schedule_for(MIDNIGHT, rng=random.Random(1))
-    now = MIDNIGHT + timedelta(hours=23)
+    now = MIDNIGHT + timedelta(hours=20, minutes=45)
     due = sched.due_undispatched_slots(schedule, now)
     for slot in due:
         schedule = sched.mark_dispatched(schedule, slot["index"], now=now)
@@ -378,23 +378,6 @@ def test_dispatch_workflow_omits_inputs_when_no_slot_id(monkeypatch):
     assert "inputs" not in captured["body"]
 
 
-def test_module_has_no_local_timezone_dependency():
-    """This repo has no Europe/Paris-local time handling anywhere else;
-    deliberately not introduced here (DST-transition risk for no
-    demonstrated benefit) -- guard against a future accidental import of
-    actual timezone-conversion machinery (the module's own docstring
-    mentions "Europe/Paris" in prose explaining this decision, which is
-    fine -- only real code hooks are forbidden here)."""
-    import inspect
-
-    src = inspect.getsource(sched)
-    for forbidden in ("zoneinfo", "pytz", "astimezone("):
-        assert forbidden not in src
-
-
-
-# --- per-site partial completion / safe recovery ---------------------------
-
 def test_first_slot_attempt_targets_both_sites():
     assert sched.sites_for_slot_attempt("2026-08-31:0") == ["code", "parrainage"]
 
@@ -486,7 +469,7 @@ def test_summary_distinguishes_dispatch_from_real_per_site_completion():
 
 def test_outage_backlog_skips_old_slots_without_claiming_completed_bumps():
     schedule = sched.ensure_schedule_for(MIDNIGHT, rng=random.Random(1))
-    now = MIDNIGHT + timedelta(hours=23)
+    now = MIDNIGHT + timedelta(hours=20, minutes=45)
     due = sched.due_undispatched_slots(schedule, now)
     assert len(due) >= 3
 
@@ -513,7 +496,14 @@ def test_single_due_slot_is_not_skipped_as_backlog():
 def test_scheduler_dispatches_only_one_latest_due_slot_after_long_outage(monkeypatch):
     from tools import bump_autres_scheduler as worker
 
-    now = datetime.now(timezone.utc)
+    now = datetime(2026, 8, 31, 12, tzinfo=timezone.utc)
+
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now if tz is not None else now.replace(tzinfo=None)
+
+    monkeypatch.setattr(worker, "datetime", FrozenDateTime)
     schedule = {
         "version": 1, "period_date": now.date().isoformat(),
         "generated_at": now.isoformat(),
@@ -544,7 +534,14 @@ def test_scheduler_dispatches_only_one_latest_due_slot_after_long_outage(monkeyp
 def test_scheduler_safe_recovery_is_one_dispatch_per_poll(monkeypatch):
     from tools import bump_autres_scheduler as worker
 
-    now = datetime.now(timezone.utc)
+    now = datetime(2026, 8, 31, 12, tzinfo=timezone.utc)
+
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now if tz is not None else now.replace(tzinfo=None)
+
+    monkeypatch.setattr(worker, "datetime", FrozenDateTime)
     slot_0 = {
         "index": 0, "planned_at": (now - timedelta(hours=5)).isoformat(),
         "status": "dispatched", "dispatched_at": (now - timedelta(hours=5)).isoformat(),
@@ -569,3 +566,49 @@ def test_scheduler_safe_recovery_is_one_dispatch_per_poll(monkeypatch):
     assert calls == [f"{now.date().isoformat()}:0"]
     assert schedule["slots"][0]["recovery_count"] == 1
     assert schedule["slots"][1].get("recovery_count", 0) == 0
+
+
+@pytest.mark.parametrize(("day", "hours"), [
+    (date(2026, 12, 17), 24), (date(2026, 3, 29), 23),
+    (date(2026, 10, 25), 25),
+])
+def test_local_day_has_five_slots_even_at_dst_transition(day, hours):
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Paris")
+    start = datetime.combine(day, datetime.min.time(), tz).astimezone(timezone.utc)
+    end = datetime.combine(day + timedelta(days=1), datetime.min.time(), tz).astimezone(timezone.utc)
+    assert end - start == timedelta(hours=hours)
+    schedule = sched.ensure_schedule_for(start, rng=random.Random(3))
+    assert schedule["period_date"] == day.isoformat()
+    times = [datetime.fromisoformat(s["planned_at"]) for s in schedule["slots"]]
+    assert len(times) == 5 and times == sorted(times)
+    assert all(start <= t < end - timedelta(minutes=45) for t in times)
+
+
+def test_same_date_legacy_plan_and_dispatched_identity_are_preserved():
+    now = datetime(2026, 12, 16, 10, tzinfo=timezone.utc)
+    saved = {"version": 1, "period_date": "2026-12-16", "slots": [
+        {"index": 0, "planned_at": "2026-12-16T04:12:00+00:00",
+         "status": "dispatched", "dispatched_at": "2026-12-16T04:20:00+00:00"}]}
+    sched.save_schedule(saved)
+    assert sched.ensure_schedule_for(now) == saved
+    assert sched.due_undispatched_slots(saved, now) == []
+
+
+def test_scheduled_run_cannot_start_late_or_after_local_rollover():
+    assert sched.slot_can_start("2026-12-16:4", datetime(2026, 12, 16, 22, 29, tzinfo=timezone.utc))
+    assert not sched.slot_can_start("2026-12-16:4", datetime(2026, 12, 16, 22, 30, tzinfo=timezone.utc))
+    assert not sched.slot_can_start("2026-12-16:4", datetime(2026, 12, 16, 23, 1, tzinfo=timezone.utc))
+    assert sched.slot_can_start("2026-12-17:0", datetime(2026, 12, 16, 23, 1, tzinfo=timezone.utc))
+
+
+def test_late_poll_cannot_dispatch_or_recover_old_slots():
+    schedule = {"period_date": "2026-12-16", "slots": [
+        {"index": 0, "status": "planned", "planned_at": "2026-12-16T20:00:00+00:00"},
+        {"index": 1, "status": "dispatched", "dispatched_at": "2026-12-16T20:00:00+00:00"},
+    ]}
+    sched.record_site_outcomes("2026-12-16:1", completed_sites=["code"], retryable_sites=["parrainage"])
+    for now in [datetime(2026, 12, 16, 22, 15, tzinfo=timezone.utc),
+                datetime(2026, 12, 16, 23, 0, tzinfo=timezone.utc)]:
+        assert sched.due_undispatched_slots(schedule, now) == []
+        assert sched.retryable_incomplete_slots(schedule, now) == []

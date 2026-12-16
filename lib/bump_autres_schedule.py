@@ -22,7 +22,7 @@ state" shape, generalized from a rolling cooldown to N fixed daily slots):
     -> tools/bump_autres_scheduler.py
       -> ensure_schedule_for(now): generate today's SLOTS_PER_DAY random
          slots ONCE, persisted to data/bump-autres-schedule.json; never
-         rerolled once a UTC calendar day has started.
+         rerolled once a Paris calendar day has started.
       -> due_undispatched_slots(): any planned slot whose time has passed
          and hasn't been dispatched yet. This IS "missed slot detection"
          -- a slot due 3 hours ago because the poller itself was delayed
@@ -35,11 +35,8 @@ state" shape, generalized from a rolling cooldown to N fixed daily slots):
   a manual/test dispatch of it can never shift or redefine the 5 planned
   slots.
 
-Period = UTC calendar day (matches "cycles prevus aujourd'hui" and the
-explicit midnight-crossing test case). This repo has no Europe/Paris-local
-time handling anywhere else -- deliberately not introduced here either
-(a DST-transition edge case for no demonstrated benefit); every timestamp
-in this module is UTC.
+Period = calendar day in Europe/Paris. Slot timestamps are stored in UTC
+so elapsed-time calculations are unambiguous through DST transitions.
 
 A bucket whose window has already fully elapsed relative to `now` at
 generation time gets no slot for that day (see generate_slots) -- this is
@@ -77,6 +74,7 @@ import random
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from lib.paths import DATA_DIR
 
@@ -89,6 +87,9 @@ TARGET_SITES = ("code", "parrainage")
 MAX_RECOVERY_DISPATCHES = 1
 RECOVERY_DELAY_MINUTES = 10
 SLOTS_PER_DAY = 5
+PARIS = ZoneInfo("Europe/Paris")
+DISPATCH_MARGIN = timedelta(minutes=45)
+SITE_START_MARGIN = timedelta(minutes=30)  # Site step has a 20-minute timeout.
 # Guarantees a minimum gap of 2*BUCKET_MARGIN_MINUTES between two slots in
 # adjacent buckets (the worst case: one slot at its bucket's latest
 # possible time, the next at its bucket's earliest possible time) --
@@ -109,10 +110,37 @@ STATUS_SKIPPED_ELAPSED = "skipped_period_already_elapsed"
 STATUS_SKIPPED_BACKLOG = "skipped_because_scheduler_was_offline"
 
 
-def _day_bounds(period_date: date) -> tuple[datetime, datetime]:
-    start = datetime(period_date.year, period_date.month, period_date.day, tzinfo=timezone.utc)
-    return start, start + timedelta(days=1)
+def period_date_for(now: datetime) -> date:
+    return now.astimezone(PARIS).date()
 
+
+def _day_bounds(period_date: date) -> tuple[datetime, datetime]:
+    def midnight(day: date) -> datetime:
+        return datetime.combine(day, datetime.min.time(), PARIS).astimezone(timezone.utc)
+    return midnight(period_date), midnight(period_date + timedelta(days=1))
+
+
+def _dispatch_deadline(period_date: date) -> datetime:
+    return _day_bounds(period_date)[1] - DISPATCH_MARGIN
+
+
+def _schedule_dispatch_open(schedule: dict[str, Any], now: datetime) -> bool:
+    today = period_date_for(now)
+    return schedule.get("period_date") == today.isoformat() and now < _dispatch_deadline(today)
+
+
+def slot_can_start(sid: str, now: datetime | None = None) -> bool:
+    """Fail closed for delayed scheduled jobs, not operator/manual runs."""
+    if not sid:
+        return True
+    now = now if now is not None else datetime.now(timezone.utc)
+    today = period_date_for(now)
+    day, sep, index = sid.partition(":")
+    return (
+        sep == ":" and day == today.isoformat()
+        and index in {str(i) for i in range(SLOTS_PER_DAY)}
+        and now < _day_bounds(today)[1] - SITE_START_MARGIN
+    )
 
 def _bucket_bounds(period_date: date, n: int = SLOTS_PER_DAY) -> list[tuple[datetime, datetime]]:
     start, end = _day_bounds(period_date)
@@ -126,7 +154,7 @@ def generate_slots(
     now: datetime,
     rng: random.Random | None = None,
 ) -> list[dict[str, Any]]:
-    """One randomized time per bucket, buckets spanning the full UTC day
+    """One randomized time per bucket, buckets spanning the Paris day
     split into SLOTS_PER_DAY equal windows -- guarantees a reasonable
     spread (no two slots can land in the same ~4.8h window) while the
     offset within each window is genuinely random, so the exact times
@@ -135,6 +163,7 @@ def generate_slots(
     rng = rng or random.Random()
     slots: list[dict[str, Any]] = []
     for i, (b_start, b_end) in enumerate(_bucket_bounds(period_date)):
+        b_end = min(b_end, _dispatch_deadline(period_date))
         if now >= b_end:
             slots.append(
                 {
@@ -194,25 +223,31 @@ def save_schedule(data: dict[str, Any]) -> None:
 
 def ensure_schedule_for(now: datetime, *, rng: random.Random | None = None) -> dict[str, Any]:
     """Return today's schedule, generating it once if this is the first
-    call for this UTC calendar date. Never rerolls an already-started
+    call for this Paris calendar date. Never rerolls an already-started
     period -- the entire point of persisting it (2026-08-31 requirement:
     "ne jamais reroll les slots d'une periode deja commencee").
     """
-    period = now.date().isoformat()
+    today = period_date_for(now)
+    period = today.isoformat()
     existing = _load_raw()
+    # Keep the existing plan on cutover day: same date:index identities,
+    # no regeneration or replay of already issued slots.
     if existing and existing.get("period_date") == period:
         return existing
     data = {
         "version": 1,
         "period_date": period,
+        "timezone": PARIS.key,
         "generated_at": now.isoformat(),
-        "slots": generate_slots(now.date(), now=now, rng=rng),
+        "slots": generate_slots(today, now=now, rng=rng),
     }
     save_schedule(data)
     return data
 
 
 def due_undispatched_slots(schedule: dict[str, Any], now: datetime) -> list[dict[str, Any]]:
+    if not _schedule_dispatch_open(schedule, now):
+        return []
     out = []
     for slot in schedule.get("slots") or []:
         if slot.get("status") != STATUS_PLANNED:
@@ -235,6 +270,15 @@ def skip_overdue_backlog(
     jobs and can violate normal platform bump cadence. Mark older missed
     slots explicitly (not as successful) and run at most the latest one.
     """
+    today = period_date_for(now)
+    if schedule.get("period_date") == today.isoformat() and now >= _dispatch_deadline(today):
+        expired = []
+        for slot in schedule.get("slots") or []:
+            if slot.get("status") == STATUS_PLANNED:
+                slot.update(status=STATUS_SKIPPED_BACKLOG, skipped_at=now.isoformat(),
+                            skip_reason="paris_day_dispatch_deadline")
+                expired.append(slot["index"])
+        return schedule, expired
     due = due_undispatched_slots(schedule, now)
     if len(due) <= 1:
         return schedule, []
@@ -411,6 +455,8 @@ def retryable_incomplete_slots(
     now: datetime,
 ) -> list[dict[str, Any]]:
     """Previously dispatched slots eligible for one safe, site-scoped recovery."""
+    if not _schedule_dispatch_open(schedule, now):
+        return []
     out = []
     for slot in schedule.get("slots") or []:
         if slot.get("status") != STATUS_DISPATCHED:

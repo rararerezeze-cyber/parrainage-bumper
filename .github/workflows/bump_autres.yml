@@ -1,7 +1,7 @@
 name: Bump — Code Parrainage & Parrainage.co (5x/jour)
 # No schedule trigger here on purpose (2026-08-31): timing is owned by
 # bump_autres_scheduler.yml, which dispatches this workflow at 5
-# persisted, randomized times per UTC day (see
+# persisted, randomized times per Europe/Paris day (see
 # lib/bump_autres_schedule.py) -- deliberately NOT a fixed cron, so this
 # job never reads or writes that schedule and a manual/test dispatch here
 # can never shift or redefine the planned slots.
@@ -65,12 +65,15 @@ jobs:
           set -e
           python - <<'PY'
           import os
-          from lib.bump_autres_schedule import LEDGER_PATH, sites_for_slot_attempt
+          from lib.bump_autres_schedule import LEDGER_PATH, sites_for_slot_attempt, slot_can_start
 
           slot_id = os.environ.get("SLOT_ID", "").strip()
           if slot_id and not LEDGER_PATH.is_file():
               raise RuntimeError("Missing durable ledger; refusing site access")
           target_sites = sites_for_slot_attempt(slot_id)
+          if not slot_can_start(slot_id):
+              print(f"slot_id={slot_id!r} outside its Paris-day execution window.")
+              target_sites = []
           should_run = bool(target_sites)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"should_run={'true' if should_run else 'false'}\n")
@@ -103,7 +106,12 @@ jobs:
           # 32565187359). Do not retry or bypass it and do not let that external
           # blocker fail the healthy Code-Parrainage/Parrainage.co cycle.
           TARGET_SITES:              ${{ steps.idempotency.outputs.target_sites }}
+          SLOT_ID:                   ${{ steps.idempotency.outputs.slot_id }}
         run: |
+          if ! python -c 'import os, sys; from lib.bump_autres_schedule import slot_can_start; sys.exit(0 if slot_can_start(os.environ["SLOT_ID"]) else 1)'; then
+            echo "::warning::Paris-day execution window closed after setup; no site access."
+            exit 1
+          fi
           python bumper.py
       - name: 📋 Logs
         if: always()

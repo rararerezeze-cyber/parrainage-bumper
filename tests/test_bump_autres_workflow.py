@@ -126,3 +126,9 @@ def test_manual_and_scheduled_outcomes_are_archived_even_on_failure():
     assert "slot_id !=" not in step
     assert "autofresh-bump-outcome" in step
     assert "data/captures/bump-autres-site-outcomes.json" in step
+
+
+def test_scheduled_jobs_are_checked_again_after_dependency_setup():
+    before_setup, site_step = TEXT.split("      - name: 📦 Dépendances", 1)
+    assert "if not slot_can_start(slot_id)" in before_setup
+    assert site_step.index('slot_can_start(os.environ["SLOT_ID"])') < site_step.index("python bumper.py")

@@ -3,7 +3,7 @@
 
 Runs every ~15 min via .github/workflows/bump_autres_scheduler.yml. Reads
 or generates data/bump-autres-schedule.json (never rerolling an
-already-started UTC day -- see lib.bump_autres_schedule), dispatches
+already-started Europe/Paris day -- see lib.bump_autres_schedule), dispatches
 exactly one workflow_dispatch per due, not-yet-dispatched slot, and
 persists the updated state; the calling workflow commits/pushes it
 (matching this repo's existing convention -- see bump_super_parrain.yml).
@@ -57,7 +57,7 @@ def main() -> int:
         # Persist *before* dispatch: an interrupted runner may not requeue old
         # site actions merely to catch up the daily count.
         save_schedule(schedule)
-        print(f"missed_slots_skipped={missed} reason=scheduler_offline; no burst")
+        print(f"missed_slots_skipped={missed} reason=backlog_or_Paris_deadline; no burst")
     due = due_undispatched_slots(schedule, now)
     recoverable = retryable_incomplete_slots(schedule, now)
     # A GitHub Actions concurrency group has only one pending slot. Multiple
