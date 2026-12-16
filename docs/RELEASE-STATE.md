@@ -27,7 +27,7 @@ See `docs/CLOSURE-2026-09-11.md` for the final production closure.
   an independent GitHub Cron at 08/23/38/53 provides a second wake-up after
   the Cloudflare/GitHub dispatch gaps observed on 2026-12-01/02.
   Both share one concurrency group and one durable random-slot schedule.
-- The scheduler persists five random UTC slots per day. Only a due persisted slot
+- The scheduler persists five random slots per Europe/Paris calendar day. Only a due persisted slot
   can dispatch the real Code-Parrainage / Parrainage.co browser cycle.
 - Per-site bump outcomes are durable: a site already confirmed successful is not
   replayed, and only a failure proven to occur before any site action is eligible

@@ -368,11 +368,11 @@ def _build_bump_autres_section() -> str:
     import os
     from datetime import datetime, timezone
 
-    from lib.bump_autres_schedule import fetch_last_run, load_schedule, summarize
+    from lib.bump_autres_schedule import fetch_last_run, load_schedule, period_date_for, summarize
 
     now = datetime.now(timezone.utc)
     schedule = load_schedule()
-    if not schedule or schedule.get("period_date") != now.date().isoformat():
+    if not schedule or schedule.get("period_date") != period_date_for(now).isoformat():
         return (
             "*Code-Parrainage + Parrainage.co*\n"
             "• planning du jour : pas encore généré\n"

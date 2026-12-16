@@ -67,7 +67,7 @@ def merge_schedule_state(
 ) -> dict[str, Any]:
     """Merge only monotonic runner progress into the durable schedule.
 
-    For the same UTC day, origin/main keeps ownership of generated_at and
+    For the same Europe/Paris day, origin/main keeps ownership of generated_at and
     planned_at. Candidate state may only advance a logical slot to dispatched,
     carry the earliest actual dispatch timestamp, and advance recovery metadata.
 
