@@ -21,8 +21,8 @@
     {
       "index": 2,
       "planned_at": "2026-12-17T09:56:30.422269+00:00",
-      "status": "planned",
-      "dispatched_at": null,
+      "status": "dispatched",
+      "dispatched_at": "2026-12-17T10:05:52.426831+00:00",
       "catchup": false
     },
     {
