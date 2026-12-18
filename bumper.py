@@ -526,17 +526,20 @@ async def run_super(browser):
                 await page.screenshot(path="debug_super_login.png")
                 raise RuntimeError("Login echoue")
 
-            await page.goto(f"{cfg['url']}/tableau-de-bord/codes-promo", wait_until="networkidle")
-            await human_sleep(3, 5)
+            from datetime import timezone
+            from lib.super_parrain_bump_verify import (
+                dashboard_cards, eligible, is_edit_url, read_card, save_button, verify_submission,
+            )
 
-            hrefs = await page.evaluate("""
-                () => Array.from(document.querySelectorAll('td:last-child a, a[href*="edit"]'))
-                    .map(a => a.href).filter(h => h.includes("codes-promo") && h.includes("edit"))
-            """)
-            edit_urls = list(dict.fromkeys(hrefs))
-            log.info(f"  {len(edit_urls)} codes a remonter")
+            dashboard = f"{cfg['url']}/tableau-de-bord/codes-promo"
+            # Inspect in a separate tab so the form's redirect cannot interrupt the check.
+            dashboard_page = await ctx.new_page()
+            cards = await dashboard_cards(dashboard_page, dashboard)
+            edit_urls = [url for url in cards if is_edit_url(url, cfg["url"])]
             if not edit_urls:
-                raise RuntimeError("Aucun code trouve: page ou selecteurs probablement modifies")
+                raise RuntimeError("Aucun code lisible sur le tableau Super Parrain")
+            log.info("  %s fiches Super Parrain détectées", len(edit_urls))
+            attempted = cooldown = unconfirmed = unreadable = 0
 
             # Autofresh: enrichit la sauvegarde historique (update+remonte = 1 clic)
             # Desactiveable: AUTOFRESH_SUPER=0
@@ -560,8 +563,19 @@ async def run_super(browser):
             bumped = 0
             for i, url in enumerate(edit_urls):
                 try:
-                    await page.goto(url, wait_until="networkidle")
-                    await human_sleep(2, 3)
+                    before = read_card(cards.get(url, []))
+                    if before is None:
+                        unreadable += 1
+                        log.warning("  Code %s : date illisible, aucun enregistrement", i + 1)
+                        continue
+                    if not eligible(before, datetime.now(timezone.utc)):
+                        cooldown += 1
+                        continue
+
+                    response = await page.goto(url, wait_until="domcontentloaded")
+                    if response is None or not response.ok:
+                        raise RuntimeError(f"Fiche inaccessible : HTTP {response.status if response else 'inconnu'}")
+                    button = await save_button(page, url)
 
                     info = None
                     # --- Autofresh PRE-CHECK + prefill (optionnel, canary-gated) ---
@@ -601,33 +615,27 @@ async def run_super(browser):
                             }
                         )
 
-                    # Historical codes-promo save remains the bump action.
-                    # iGraal announcement content uses its distinct verified resource.
-                    # One bounded, same-page retry on a transient click
-                    # timeout before giving up on this listing. Regression
-                    # observed 2026-08-18: ~38/39 listings timed out waiting
-                    # for this exact button in one run while one succeeded,
-                    # consistent with transient slow rendering rather than a
-                    # broken selector (the button IS present -- it just
-                    # doesn't always appear within human_click's 15s window
-                    # under rapid sequential navigation). No page reload here
-                    # -- reloading would drop any Autofresh-prefilled content
-                    # (canary program) sitting unsaved in the form; only the
-                    # click itself is retried, on the same page state.
-                    try:
-                        await human_click(page, page.locator(
-                            'button:has-text("Enregistrer"), input[type="submit"], button[type="submit"]').first)
-                    except Exception:
-                        log.warning(f"  Enregistrer echoue ({i+1}), retry unique (meme page)")
-                        await human_sleep(3, 5)
-                        await human_click(page, page.locator(
-                            'button:has-text("Enregistrer"), input[type="submit"], button[type="submit"]').first)
-                    await page.wait_for_load_state("networkidle")
-                    await human_sleep(2, 4)
-                    bumped += 1
+                    # Never touch another submit control or replay a potentially sent save.
+                    button = await save_button(page, url)
+                    attempted += 1
+                    SITE_ACTION_STARTED["super"] = True
+
+                    async def reread():
+                        nonlocal cards
+                        try:
+                            cards = await dashboard_cards(dashboard_page, dashboard)
+                            return read_card(cards.get(url, []))
+                        except Exception:
+                            return None
+
+                    verified = await verify_submission(before, lambda: button.click(), reread)
+                    if verified:
+                        bumped += 1
+                        log.info("  Code %s/%s : remontée confirmée", i + 1, len(edit_urls))
+                    else:
+                        unconfirmed += 1
+                        log.warning("  Code %s : remontée non confirmée, aucun rejeu", i + 1)
                     filled = (info or {}).get("fields_filled") or []
-                    tag = " (contenu+remonte)" if filled else " (remonte)"
-                    log.info(f"  Code {i+1}/{len(edit_urls)} enregistre{tag}")
 
                     # --- Post-verify canary: re-fetch public apres save avec contenu ---
                     if filled and info and info.get("program") and not info.get("content_post_verify"):
@@ -665,15 +673,17 @@ async def run_super(browser):
                             )
                             canary_content_failed = True
                             os.environ["AUTOFRESH_STOP"] = "1"
-                except Exception as e:
-                    log.debug(f"  Erreur code {i}: {e}")
-                    # Stop on hard anti-bot signals
-                    msg = str(e).lower()
-                    if any(x in msg for x in ("403", "429", "captcha", "challenge", "blocked")):
-                        log.error(f"  Stop Super-Parrain: signal anti-bot/DOM — {e}")
+                    if not verified:
                         break
+                except Exception as e:
+                    unreadable += 1
+                    log.warning("  Stop Super Parrain avant de continuer : %s", e)
+                    break
 
-            log.info(f"  {bumped}/{len(edit_urls)} code(s) enregistres (1 save/code)")
+            log.info(
+                "  Super Parrain : %s confirmées, %s tentées, %s en délai, %s illisibles",
+                bumped, attempted, cooldown, unreadable,
+            )
             if autofresh_on:
                 log.info(
                     f"  Autofresh: updated={autofresh_stats['updated']} "
@@ -705,6 +715,10 @@ async def run_super(browser):
                                 else "fused_bumper",
                                 "total_edit_urls": len(edit_urls),
                                 "saves": bumped,
+                                "bump_attempts": attempted,
+                                "bump_unconfirmed": unconfirmed,
+                                "bump_cooldown": cooldown,
+                                "bump_unreadable": unreadable,
                                 "announcement_saves": sum(
                                     int(d.get("writes_performed") or 0)
                                     for d in autofresh_stats["details"]
@@ -739,31 +753,20 @@ async def run_super(browser):
                     )
                 except Exception:
                     pass
-            missed = len(edit_urls) - bumped
-            if missed:
-                log.warning(f"  Remontee incomplete: {bumped}/{len(edit_urls)} ({missed} manquant(s))")
-            # Tolerate a small shortfall instead of demanding strict 39/39.
-            # Real regression 2026-08-19: a 38/39 run (37 transient
-            # human_click timeouts fixed by the same-page retry above, 1
-            # genuine remaining miss) used to raise here -> retry() reused
-            # the SAME already-authenticated browser context for the retry
-            # attempt, whose /login navigation then redirected straight to
-            # the dashboard (already logged in) instead of showing the
-            # username field, timing out and exhausting all 3 attempts --
-            # turning a 38/39 success into a fully failed, uncommitted run
-            # (last_super_run.txt never written, cooldown never reset,
-            # every attempt thereafter repeated the same fate). A near-
-            # complete pass is a real success: 1-2 missed listings just
-            # get picked up on the next scheduled slot.
-            if missed > 2:
-                raise RuntimeError(f"Remontee incomplete: {bumped}/{len(edit_urls)}")
-            with open("last_super_run.txt", "w") as f:
-                f.write(datetime.now().isoformat())
+            if bumped:
+                # Preserve the cooldown for confirmed partial runs as well.
+                with open("last_super_run.txt", "w") as f:
+                    f.write(datetime.now().isoformat())
+            if unconfirmed or unreadable or bumped + cooldown != len(edit_urls):
+                raise RuntimeError(
+                    f"Vérification Super Parrain incomplète : {bumped} confirmées, "
+                    f"{unconfirmed} non confirmées, {unreadable} illisibles ; aucun rejeu"
+                )
         finally:
             await page.close()
 
     try:
-        await retry(_do, retries=3, label=name)
+        await _do()
     finally:
         await ctx.close()
 

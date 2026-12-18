@@ -187,6 +187,11 @@ jobs:
               echo "content_failed=1" >> "$GITHUB_ENV"
               exit 0
             fi
+            if [ "$RC" -eq 1 ]; then
+              # Keep verified partial progress and the failure report; never rerun the save.
+              echo "bump_failed=1" >> "$GITHUB_ENV"
+              exit 0
+            fi
             if [ "$RC" -eq 3 ]; then
               echo "cycle blocked (CANARY_PENDING fail-safe)"
               exit 0
@@ -323,8 +328,14 @@ jobs:
         # Last step on purpose: the bump, its artifacts and its persisted state
         # are already committed by now. This only makes a CANARY_FAILED cycle
         # impossible to mistake for a fully healthy one.
-        if: always() && env.content_failed == '1'
+        if: always() && (env.content_failed == '1' || env.bump_failed == '1')
         run: |
+          if [ "$bump_failed" = "1" ]; then
+            echo "## Super-Parrain : remontées non vérifiées" >> "$GITHUB_STEP_SUMMARY"
+            echo "Voir le bilan par statut dans l’artefact super-parrain-cycle." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Super-Parrain BUMP_RESULT=FAILED — résultats incomplets, aucun rejeu automatique dans ce cycle."
+            exit 1
+          fi
           {
             echo "### Super-Parrain cycle"
             echo ""

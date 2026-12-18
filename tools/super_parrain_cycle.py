@@ -275,21 +275,26 @@ def main() -> int:
         f"content_plan={content_plan['allowed_programs'] or 'NONE (bump-only)'} "
         f"(1 Enregistrer / code) …"
     )
+    # Do not let a previous cycle's evidence stand in for today's run.
+    from lib.super_parrain_bump_verify import cycle_result
+
+    cycle_path = ROOT / "data" / "captures" / "super-parrain-last-cycle.json"
+    previous_mtime = cycle_path.stat().st_mtime_ns if cycle_path.exists() else None
     proc = subprocess.run(
         [sys.executable, str(ROOT / "bumper.py")],
         cwd=str(ROOT),
         env=env,
     )
-    # Merge bumper autofresh stats if written
-    cycle_path = ROOT / "data" / "captures" / "super-parrain-last-cycle.json"
     bumper_stats = {}
-    if cycle_path.exists():
+    if cycle_path.exists() and cycle_path.stat().st_mtime_ns != previous_mtime:
         try:
             bumper_stats = json.loads(cycle_path.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             pass
 
     saves = bumper_stats.get("saves")
+    bump_result = cycle_result(proc.returncode, bumper_stats)
+    bump_attempts = bumper_stats.get("bump_attempts")
     canary_verdict = bumper_stats.get("canary_verdict")
     write_status = bumper_stats.get("write_status")
     post_match = None
@@ -309,12 +314,16 @@ def main() -> int:
         ),
         "CANARY_POST_MATCH": post_match,
         "WRITE_STATUS": write_status,
-        "BUMP_CYCLE_24H": "OK" if proc.returncode == 0 else "FAIL",
+        "BUMP_CYCLE_24H": {"SUCCESS": "OK", "SKIPPED": "WAIT", "FAILED": "FAIL"}[bump_result],
         "server_actions": (
-            "unknown" if saves is None or bumper_stats.get("announcement_actions_unknown")
+            "unknown" if saves is None or saves != bump_attempts or bumper_stats.get("announcement_actions_unknown")
             else saves + int(bumper_stats.get("announcement_saves") or 0)
         ),
         "historical_bump_saves": saves,
+        "historical_bump_attempts": bump_attempts,
+        "historical_bump_unconfirmed": bumper_stats.get("bump_unconfirmed"),
+        "historical_bump_cooldown": bumper_stats.get("bump_cooldown"),
+        "historical_bump_unreadable": bumper_stats.get("bump_unreadable"),
         "announcement_saves": bumper_stats.get("announcement_saves", 0),
         "programs_needing_update": pre["need_update_count"],
         "canary_need_update": pre["canary_need_update_count"],
@@ -325,9 +334,8 @@ def main() -> int:
     # BUMP_RESULT and CONTENT_RESULT are distinct outcomes. A healthy bump with a
     # failed content write is NOT a fully healthy cycle, and must not be shown as
     # one (GH run 33098049116 surfaced as a plain green run).
-    bump_ok = proc.returncode == 0
     content_failed = post_match is False
-    report["summary"]["BUMP_RESULT"] = "SUCCESS" if bump_ok else "FAILED"
+    report["summary"]["BUMP_RESULT"] = bump_result
     report["summary"]["CONTENT_RESULT"] = (
         "FAILED"
         if content_failed
@@ -341,7 +349,11 @@ def main() -> int:
         )
     else:
         _record_cycle_outcome(
-            result="BUMP_ONLY" if post_match is None else "CONTENT_VERIFIED",
+            result=(
+                "BUMP_UNVERIFIED" if bump_result == "FAILED"
+                else "BUMP_SKIPPED" if bump_result == "SKIPPED"
+                else "BUMP_ONLY" if post_match is None else "CONTENT_VERIFIED"
+            ),
             post_match=post_match,
             program=(canary_verdict or {}).get("program"),
             saves=str(saves) if saves is not None else None,
@@ -358,7 +370,7 @@ def main() -> int:
     print(f"report={path}")
     # Bumper ok même si canary content fail (bump historique préservé)
     # Mais code retour 2 si canary post_match=false pour signaler
-    if proc.returncode != 0:
+    if bump_result == "FAILED":
         return 1
     if post_match is False:
         return 2
