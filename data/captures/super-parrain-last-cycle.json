@@ -3,7 +3,7 @@
   "decision": {
     "runtime_mode": "NORMAL_BUMP",
     "canary_pending": false,
-    "next_eligible_at": "2026-12-17T17:47:02.093384+00:00",
+    "next_eligible_at": "2026-12-18T19:57:23.546377+00:00",
     "hours_remaining": 0.0,
     "pending_count": 1,
     "pending_programs": [
@@ -11,7 +11,7 @@
     ],
     "activation_canary_owns_save": false,
     "historical_bumper_authorized": true,
-    "jitter_minutes": 42,
+    "jitter_minutes": 57,
     "action": "cycle",
     "reason": "slot_reached_write_verified_precheck_then_bump",
     "skip_bump": false,
@@ -20,8 +20,9 @@
     "run_canary": false,
     "eligible_now": true
   },
+  "recovery_bump_only": true,
   "eligible": true,
-  "next_eligible_at": "2026-12-17T17:47:02.093384+00:00",
+  "next_eligible_at": "2026-12-18T19:57:23.546377+00:00",
   "hours_remaining": 0.0,
   "pre_check": {
     "programs_scanned": 35,
@@ -164,404 +165,25 @@
   "content_plan": {
     "version": 1,
     "source": "precheck",
-    "allowed_programs": [
-      "winamax"
-    ]
+    "allowed_programs": []
   },
   "bumper_returncode": 0,
   "bumper_stats": {
     "mode": "fused_bumper_canary",
     "total_edit_urls": 38,
-    "saves": 38,
+    "saves": 35,
+    "bump_attempts": 35,
+    "bump_unconfirmed": 0,
+    "bump_cooldown": 3,
+    "bump_unreadable": 0,
     "announcement_saves": 0,
     "announcement_actions_unknown": 0,
     "autofresh": {
       "updated": 0,
-      "bump_only": 38,
+      "bump_only": 0,
       "failed_prefill": 0,
-      "canary_skipped": 23,
-      "details": [
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-freeprints-5-tirages-supplementaires-offerts/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-whatnot-jusqua-200-eur-offerts/edit",
-          "program": "whatnot",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/10-eur-offerts-pour-vous-10-eur-pour-votre-filleul/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/250-eur-offerts-en-bitcoin/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/10-eur-offerts-apres-inscription-et-premier-depot/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-vinted-inscription-rapide-achats-ventes-securises/edit",
-          "program": "vinted",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-paypal-10-eur-offerts/edit",
-          "program": "paypal",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/bonus-officiel-20-usd-en-bitcoin-pour-le-filleul/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-gemini-50-eur-dans-la-crypto-de-votre-choix/edit",
-          "program": "gemini",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-boursobank-jusqua-200-eur-offerts-1/edit",
-          "program": "boursobank",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/5000-grass-points/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-finary-1-mois-premium-offert/edit",
-          "program": "finary",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/rejoins-bybit-et-recois-25-usdc-de-bonus/edit",
-          "program": "bybit",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-swissborg-jusqua-50eur-offerts-en-bitcoin/edit",
-          "program": "swissborg",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-ebuyclub-5eur-offerts-a-inscription/edit",
-          "program": "ebuyclub",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "program": "igraal",
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-igraal-5eur-offerts-a-inscription/edit",
-          "fields_filled": [],
-          "changed_fields": {},
-          "needs_update": false,
-          "skipped": true,
-          "reason": "not_in_precheck_content_plan",
-          "writes_performed": 0
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/hm-10-de-reduction/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/asos-20-de-reduction/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/bitget-jusqua-25-eur-offerts/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-coinbase-20eur-en-bitcoin-offert/edit",
-          "program": "coinbase",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-kraken-200-eur-offerts/edit",
-          "program": "kraken",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/binance-20-de-reduction-sur-les-frais/edit",
-          "program": "binance",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-omio-10eur-offerts-sur-votre-prochaine-reservation/edit",
-          "program": "omio",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/back-market-10-eur-de-reduction/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/deblock-5-eur-en-crypto-offerts/edit",
-          "program": "deblock",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-widilo-jusqua-6eur-offerts-a-linscription/edit",
-          "program": "widilo",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-heetch-5eur-offerts-a-linscription/edit",
-          "program": "heetch",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/1er-transfert-gratuit-jusqu-a-500-eur/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/uber-eats-reduction-premiere-commande/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-airbnb/edit",
-          "program": "airbnb",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/ynstant-10-eur-offerts/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-trade-republic-10-eur-en-action-offerts/edit",
-          "program": "traderepublic",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-joko-5eur-offerts-des-votre-premiere-utilisation/edit",
-          "program": "joko",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-poulpeo-5eur-offerts-a-linscription/edit",
-          "program": "poulpeo",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/parrainage-betclic-100eur-rembourses-et-10eur-offerts-en-freebet/edit",
-          "program": "betclic",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/totalenergies-20eur-offerts/edit",
-          "program": "totalenergies",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/acheel-1-mois-sur-votre-contrat-offert/edit",
-          "program": "acheel",
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "bump_only_not_canary",
-          "policy": "bump_only_not_canary"
-        },
-        {
-          "edit_url": "https://www.super-parrain.com/tableau-de-bord/codes-promo/offre-parrainage-20-eur-offerts-et-bonus-jusqua-100-rembourses-eur/edit",
-          "program": null,
-          "needs_update": false,
-          "fields_filled": [],
-          "changed_fields": {},
-          "skipped": true,
-          "reason": "program_unknown_from_url",
-          "policy": ""
-        }
-      ],
+      "canary_skipped": 0,
+      "details": [],
       "policy": {
         "autofresh_enabled": true,
         "mode": "canary",
@@ -587,17 +209,21 @@
     "CANARY_POST_MATCH": null,
     "WRITE_STATUS": "CANARY_PENDING",
     "BUMP_CYCLE_24H": "OK",
-    "server_actions": 38,
-    "historical_bump_saves": 38,
+    "server_actions": 35,
+    "historical_bump_saves": 35,
+    "historical_bump_attempts": 35,
+    "historical_bump_unconfirmed": 0,
+    "historical_bump_cooldown": 3,
+    "historical_bump_unreadable": 0,
     "announcement_saves": 0,
     "programs_needing_update": 15,
     "canary_need_update": 1,
     "autofresh_updated": 0,
-    "autofresh_bump_only": 38,
-    "canary_skipped": 23,
+    "autofresh_bump_only": 0,
+    "canary_skipped": 0,
     "BUMP_RESULT": "SUCCESS",
     "CONTENT_RESULT": "NO_CONTENT_WRITE"
   },
   "pending_closed": [],
-  "at": "2026-12-17T19:00:25.749306+00:00"
+  "at": "2026-12-18T23:09:19.837303+00:00"
 }
