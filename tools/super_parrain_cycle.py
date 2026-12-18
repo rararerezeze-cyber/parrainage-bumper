@@ -157,6 +157,14 @@ def main() -> int:
     else:
         env_preview = _scope_env_to_pending(env_preview, decision)
 
+    from lib.super_parrain_bump_verify import recovery_authorized
+
+    recovery_requested = os.environ.get("SUPER_PARRAIN_RECOVERY") == "1"
+    recovery = args.execute and not args.full and recovery_authorized(decision, os.environ)
+    if recovery_requested and not recovery:
+        print("Super Parrain recovery refused: a manual, authorized main run is required.")
+        return 3
+
     eligible, nxt, hours = is_eligible()
     pre = dry_precheck_report(env_preview)
     policy = pre["policy"]
@@ -164,6 +172,7 @@ def main() -> int:
     report = {
         "mode": "fused_bumper_canary" if policy.get("mode") == "canary" else "fused_bumper",
         "decision": decision,
+        "recovery_bump_only": recovery,
         "eligible": eligible,
         "next_eligible_at": nxt.isoformat(),
         "hours_remaining": round(hours, 2),
@@ -214,7 +223,7 @@ def main() -> int:
         print(f"report={path}")
         return 0
 
-    if not eligible:
+    if not eligible and not recovery:
         report["summary"] = {
             "PRE_CHECK": "SKIP",
             "UPDATE_IF_NEEDED": "SKIP",
@@ -230,8 +239,8 @@ def main() -> int:
 
     # CANARY_PENDING: never run historical bumper / never touch last_super_run
     if (
-        decision.get("skip_bump")
-        or decision.get("action") in ("skip", "canary_exclusive", "wait")
+        (not recovery and (decision.get("skip_bump") or decision.get("action") == "wait"))
+        or decision.get("action") in ("skip", "canary_exclusive")
         or decision.get("canary_pending")
     ):
         report["summary"] = {
@@ -266,7 +275,7 @@ def main() -> int:
     # content mutation. Publishing it to the bumper subprocess is what stops the
     # runtime from widening the plan on its own -- the exact failure of GH run
     # 33098049116, where canary_need_update_count=0 still produced a real Save.
-    content_plan = build_plan([item["program"] for item in pre["canary_need_update"]])
+    content_plan = build_plan([]) if recovery else build_plan([item["program"] for item in pre["canary_need_update"]])
     env[CONTENT_PLAN_ENV] = serialize_plan(content_plan)
     report["content_plan"] = content_plan
     print(

@@ -79,3 +79,17 @@ def test_click_error_still_reads_back_but_never_replays():
 ])
 def test_cycle_result_does_not_inflate_clicks_or_cooldowns(returncode, stats, result):
     assert verify.cycle_result(returncode, stats) == result
+
+
+@pytest.mark.parametrize("event,ref,mode,authorized,pending,expected", [
+    ("workflow_dispatch", "refs/heads/main", "NORMAL_BUMP", True, False, True),
+    ("schedule", "refs/heads/main", "NORMAL_BUMP", True, False, False),
+    ("workflow_dispatch", "refs/heads/feature", "NORMAL_BUMP", True, False, False),
+    ("workflow_dispatch", "refs/heads/main", "CANARY_PENDING", True, True, False),
+    ("workflow_dispatch", "refs/heads/main", "NORMAL_BUMP", False, False, False),
+])
+def test_recovery_requires_manual_main_and_existing_write_authorization(event, ref, mode, authorized, pending, expected):
+    decision = {"runtime_mode": mode, "historical_bumper_authorized": authorized,
+                "canary_pending": pending}
+    env = {"GITHUB_EVENT_NAME": event, "GITHUB_REF": ref, "SUPER_PARRAIN_RECOVERY": "1"}
+    assert verify.recovery_authorized(decision, env) is expected

@@ -114,3 +114,15 @@ def cycle_result(returncode, stats):
     if saves:
         return "SUCCESS"
     return "SKIPPED" if stats.get("bump_cooldown") else "FAILED"
+
+
+def recovery_authorized(decision, env):
+    """Manual recovery ignores the local cycle clock, never a site cooldown."""
+    return (
+        env.get("SUPER_PARRAIN_RECOVERY") == "1"
+        and env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        and env.get("GITHUB_REF") == "refs/heads/main"
+        and decision.get("runtime_mode") == "NORMAL_BUMP"
+        and decision.get("historical_bumper_authorized") is True
+        and decision.get("canary_pending") is False
+    )

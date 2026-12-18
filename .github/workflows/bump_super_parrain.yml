@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto | cycle | dry_precheck"
+        description: "auto | cycle | dry_precheck | recovery (codes éligibles, contenu inchangé)"
         required: false
         default: "auto"
 concurrency:
@@ -55,6 +55,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Decide (+ CANARY_PENDING hard gate)
         id: decide
+        env:
+          REQUESTED_MODE: ${{ inputs.mode }}
         run: |
           set -e
           python tools/super_parrain_decide.py --json | tee /tmp/decision.json
@@ -84,7 +86,7 @@ jobs:
             echo "::warning::Super-Parrain is WRITE_VERIFIED but the historical bumper is BUMPER_SUSPENDED (not explicitly authorized) -- the ~24h bump is NOT running. Call lib.super_parrain_schedule.authorize_historical_bumper() to resume it."
           fi
 
-          MODE="${{ github.event.inputs.mode }}"
+          MODE="$REQUESTED_MODE"
           if [ -z "$MODE" ]; then MODE=auto; fi
 
           if [ "$MODE" = "dry_precheck" ]; then
@@ -104,6 +106,16 @@ jobs:
               echo "Forced cycle blocked by runtime_mode=$MODE_RT → SKIP (historical bumper not authorized)"
             else
               echo "action=cycle" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          # Recovery bypasses only the unverified repository-wide timer.
+          if [ "$MODE" = "recovery" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GITHUB_REF" = "refs/heads/main" ] &&
+               [ "$MODE_RT" = "NORMAL_BUMP" ]; then
+              echo "action=recovery" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::Manual recovery refused by the Super Parrain write gate."
+              exit 1
             fi
           fi
       - name: Super-Parrain action
@@ -165,7 +177,10 @@ jobs:
           fi
 
           # WRITE_VERIFIED path only: fused cycle (precheck + bump)
-          if [ "$ACTION" = "cycle" ]; then
+          if [ "$ACTION" = "cycle" ] || [ "$ACTION" = "recovery" ]; then
+            if [ "$ACTION" = "recovery" ]; then
+              export SUPER_PARRAIN_RECOVERY=1
+            fi
             pip install -r requirements.txt
             playwright install --with-deps chromium
             set +e

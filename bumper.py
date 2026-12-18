@@ -559,6 +559,7 @@ async def run_super(browser):
                 "canary_post_verify": [],
             }
             canary_content_failed = False
+            bump_only_recovery = os.environ.get("SUPER_PARRAIN_RECOVERY") == "1"
 
             bumped = 0
             for i, url in enumerate(edit_urls):
@@ -579,7 +580,7 @@ async def run_super(browser):
 
                     info = None
                     # --- Autofresh PRE-CHECK + prefill (optionnel, canary-gated) ---
-                    if autofresh_on and not canary_content_failed:
+                    if autofresh_on and not canary_content_failed and not bump_only_recovery:
                         try:
                             from platforms.super_parrain.prefill import prepare_before_save
                             from lib.super_parrain_content import program_from_edit_url
@@ -611,7 +612,8 @@ async def run_super(browser):
                             {
                                 "edit_url": url,
                                 "skipped": True,
-                                "reason": "autofresh_stopped_after_canary_fail",
+                                "reason": ("manual_recovery_bump_only" if bump_only_recovery
+                                           else "autofresh_stopped_after_canary_fail"),
                             }
                         )
 
@@ -1489,6 +1491,7 @@ async def main():
             from lib.super_parrain_schedule import (
                 is_super_parrain_canary_pending,
                 super_parrain_runtime_mode,
+                decide_super_parrain_action,
             )
 
             if is_super_parrain_canary_pending():
@@ -1502,8 +1505,14 @@ async def main():
             log.warning("  CANARY_PENDING check failed (%s) — fail-safe: skip super bumper", e)
             return
 
+        from lib.super_parrain_bump_verify import recovery_authorized
+
+        requested_recovery = os.environ.get("SUPER_PARRAIN_RECOVERY") == "1"
+        recovery = requested_recovery and recovery_authorized(decide_super_parrain_action(), os.environ)
+        if requested_recovery and not recovery:
+            raise RuntimeError("Super Parrain : récupération non autorisée")
         last_file = "last_super_run.txt"
-        if os.path.exists(last_file):
+        if not recovery and os.path.exists(last_file):
             try:
                 with open(last_file) as f:
                     last = datetime.fromisoformat(f.read().strip())
