@@ -1,42 +1,42 @@
 {
   "version": 1,
-  "period_date": "2026-12-20",
+  "period_date": "2026-12-21",
   "timezone": "Europe/Paris",
-  "generated_at": "2026-12-19T23:05:35.980155+00:00",
+  "generated_at": "2026-12-20T23:05:35.206422+00:00",
   "slots": [
     {
       "index": 0,
-      "planned_at": "2026-12-19T23:51:27.291032+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-12-20T00:05:37.690765+00:00",
+      "planned_at": "2026-12-21T01:52:44.533662+00:00",
+      "status": "planned",
+      "dispatched_at": null,
       "catchup": false
     },
     {
       "index": 1,
-      "planned_at": "2026-12-20T06:25:24.293181+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-12-20T06:35:39.606070+00:00",
+      "planned_at": "2026-12-21T04:42:44.655960+00:00",
+      "status": "planned",
+      "dispatched_at": null,
       "catchup": false
     },
     {
       "index": 2,
-      "planned_at": "2026-12-20T09:03:26.884040+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-12-20T09:05:56.918008+00:00",
+      "planned_at": "2026-12-21T09:04:50.993922+00:00",
+      "status": "planned",
+      "dispatched_at": null,
       "catchup": false
     },
     {
       "index": 3,
-      "planned_at": "2026-12-20T17:37:50.297581+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-12-20T17:50:38.203728+00:00",
+      "planned_at": "2026-12-21T15:47:26.260085+00:00",
+      "status": "planned",
+      "dispatched_at": null,
       "catchup": false
     },
     {
       "index": 4,
-      "planned_at": "2026-12-20T21:36:12.528441+00:00",
-      "status": "dispatched",
-      "dispatched_at": "2026-12-20T21:55:15.016210+00:00",
+      "planned_at": "2026-12-21T19:36:18.728240+00:00",
+      "status": "planned",
+      "dispatched_at": null,
       "catchup": false
     }
   ]
