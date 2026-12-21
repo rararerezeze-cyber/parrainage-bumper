@@ -28,8 +28,8 @@
     {
       "index": 3,
       "planned_at": "2026-12-21T15:47:26.260085+00:00",
-      "status": "planned",
-      "dispatched_at": null,
+      "status": "dispatched",
+      "dispatched_at": "2026-12-21T15:51:02.288622+00:00",
       "catchup": false
     },
     {
