@@ -496,35 +496,43 @@ async def run_super(browser):
 
     async def _do():
         page = await ctx.new_page()
+        phase = "ouverture connexion"
         try:
-            await page.goto(f"{cfg['url']}/login", wait_until="networkidle")
-            await human_sleep(2, 4)
-            # If this _do() call is a retry() re-attempt reusing the SAME
-            # browser context (same cookies) as an earlier attempt that
-            # already logged in successfully, the site redirects /login
-            # straight to the dashboard -- the username field then never
-            # appears, and robust_fill's 15s wait_for(visible) times out.
-            # Real regression 2026-08-19: this turned every retry attempt
-            # into an immediate, guaranteed failure ("Tentative 2/3" /
-            # "3/3" both died here within seconds), on top of the actual
-            # site-side slowness the retry was meant to work around.
-            if "/login" in page.url:
+            from urllib.parse import urlsplit
+
+            origin = urlsplit(cfg["url"])
+
+            def same_origin(url):
+                target = urlsplit(url)
+                return (target.scheme, target.netloc) == (origin.scheme, origin.netloc)
+
+            def logged_in_redirect(url):
+                return same_origin(url) and "/login" not in urlsplit(url).path
+
+            # Background requests on the new site must not block a loaded form
+            # or a successful redirect. The authenticated dashboard is the
+            # authoritative check, not an idle network or a redirected URL alone.
+            log.info("  Super Parrain : ouverture de la page connexion")
+            response = await page.goto(f"{cfg['url']}/login", wait_until="domcontentloaded")
+            if response is None or not response.ok or not same_origin(page.url):
+                raise RuntimeError("Page connexion inaccessible ou origine inattendue")
+            if "/login" in urlsplit(page.url).path:
+                phase = "formulaire connexion"
+                log.info("  Super Parrain : attente du formulaire")
                 await robust_fill(page, 'input[name="_username"], input[type="email"]', cfg["email"])
                 await robust_fill(page, 'input[name="_password"], input[type="password"]', cfg["password"])
                 await human_sleep(1, 2)
+                phase = "soumission connexion"
+                log.info("  Super Parrain : soumission unique du formulaire")
                 await human_click(page, page.locator(
                     'input[type="submit"], button:has-text("Connexion"), button[type="submit"]').first)
-                try:
-                    await page.wait_for_url(lambda u: "/login" not in u, timeout=15000)
-                except Exception:
-                    pass
-                await page.wait_for_load_state("networkidle")
-                await human_sleep(3, 5)
+                phase = "redirection connexion"
+                await page.wait_for_url(logged_in_redirect, timeout=15000, wait_until="domcontentloaded")
             else:
-                log.info("  Deja authentifie (session existante) - formulaire login ignore")
-            if not await verify_login(page, "/login", name):
-                await page.screenshot(path="debug_super_login.png")
-                raise RuntimeError("Login echoue")
+                log.info("  Super Parrain : session déjà redirigée")
+            if not logged_in_redirect(page.url):
+                raise RuntimeError("Connexion Super Parrain non confirmée")
+            log.info("  Super Parrain : redirection obtenue, vérification du tableau nécessaire")
 
             from datetime import timezone
             from lib.super_parrain_bump_verify import (
@@ -533,11 +541,14 @@ async def run_super(browser):
 
             dashboard = f"{cfg['url']}/tableau-de-bord/codes-promo"
             # Inspect in a separate tab so the form's redirect cannot interrupt the check.
+            phase = "lecture tableau des codes promo"
+            log.info("  Super Parrain : lecture du tableau des codes promo")
             dashboard_page = await ctx.new_page()
             cards = await dashboard_cards(dashboard_page, dashboard)
             edit_urls = [url for url in cards if is_edit_url(url, cfg["url"])]
             if not edit_urls:
                 raise RuntimeError("Aucun code lisible sur le tableau Super Parrain")
+            phase = "remontées vérifiées"
             log.info("  %s fiches Super Parrain détectées", len(edit_urls))
             attempted = cooldown = unconfirmed = unreadable = 0
 
@@ -764,6 +775,9 @@ async def run_super(browser):
                     f"Vérification Super Parrain incomplète : {bumped} confirmées, "
                     f"{unconfirmed} non confirmées, {unreadable} illisibles ; aucun rejeu"
                 )
+        except Exception as exc:
+            log.error("  Super Parrain : échec à l'étape %s (%s)", phase, type(exc).__name__)
+            raise
         finally:
             await page.close()
 
