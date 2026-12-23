@@ -1,31 +1,31 @@
 {
-  "generated_at": "2026-12-22T15:52:42.978443+00:00",
-  "run_id": "51101355047",
+  "generated_at": "2026-12-23T15:48:45.661457+00:00",
+  "run_id": "51372959202",
   "mode": "OBSERVATION_ONLY",
   "count": 41,
   "business_change": true,
   "should_commit": true,
   "by_status": {
     "REJECTED": 17,
-    "REVIEW": 3,
-    "ERROR": 5,
+    "ERROR": 7,
     "CANDIDATE": 1,
+    "REVIEW": 1,
     "NO_CHANGE": 9,
     "SKIPPED": 6
   },
   "by_confidence": {
-    "REJECT": 28,
-    "REVIEW": 10,
-    "HIGH": 3
+    "REJECT": 30,
+    "HIGH": 3,
+    "REVIEW": 8
   },
   "by_failure_code": {
-    "NO_PUBLIC_OFFER": 16,
-    "AMBIGUOUS_REWARD": 8,
-    "403_ANTIBOT": 4,
+    "NO_PUBLIC_OFFER": 15,
+    "TEMPORARY_ERROR": 2,
+    "403_ANTIBOT": 5,
     "NONE": 3,
-    "EMPTY_PAGE": 1,
+    "EMPTY_PAGE": 2,
     "NO_FR_AUTHORITY": 1,
-    "TEMPORARY_ERROR": 1,
+    "AMBIGUOUS_REWARD": 6,
     "CHALLENGE": 1,
     "APP_ONLY": 6
   },
@@ -47,8 +47,8 @@
     "NO_PUBLIC_REFERRAL_SOURCE": 6,
     "ANTI_BOT_BLOCKED": 3,
     "BROKEN": 0,
-    "fetch_success": "30/41",
-    "fetch_ok_count": 30,
+    "fetch_success": "28/41",
+    "fetch_ok_count": 28,
     "live_stable_high": 3,
     "stable_high": 3,
     "verified_official_fr_compatible": 30,
@@ -70,7 +70,7 @@
         "observed": "cash+freebet",
         "source_url": "https://www.winamax.fr/parrainage",
         "source_excerpt": null,
-        "observed_at": "2026-12-22T15:52:27.928342+00:00",
+        "observed_at": "2026-12-23T15:48:29.076867+00:00",
         "source_class": "VERIFIED_OFFICIAL",
         "monitor_status": "MONITOR_VERIFIED",
         "confidence": "HIGH",
@@ -79,8 +79,8 @@
         "source_country": "FR",
         "campaign_scope": "FR",
         "authority": "OFFICIAL_PUBLIC_MONITOR",
-        "high_streak": 53,
-        "live_high_streak": 53,
+        "high_streak": 54,
+        "live_high_streak": 54,
         "announcement_impact": 4,
         "parser": "winamax_parrainage_fr",
         "valid_authority": true,
@@ -96,13 +96,13 @@
       "ANTI_BOT_BLOCKED": 3
     },
     "by_failure_code": {
-      "NO_PUBLIC_OFFER": 16,
-      "AMBIGUOUS_REWARD": 8,
-      "403_ANTIBOT": 4,
+      "NO_PUBLIC_OFFER": 15,
+      "TEMPORARY_ERROR": 2,
+      "403_ANTIBOT": 5,
       "NONE": 3,
-      "EMPTY_PAGE": 1,
+      "EMPTY_PAGE": 2,
       "NO_FR_AUTHORITY": 1,
-      "TEMPORARY_ERROR": 1,
+      "AMBIGUOUS_REWARD": 6,
       "CHALLENGE": 1,
       "APP_ONLY": 6
     },
@@ -169,7 +169,7 @@
       "observed": "cash+freebet",
       "source_url": "https://www.winamax.fr/parrainage",
       "source_excerpt": null,
-      "observed_at": "2026-12-22T15:52:27.928342+00:00",
+      "observed_at": "2026-12-23T15:48:29.076867+00:00",
       "source_class": "VERIFIED_OFFICIAL",
       "monitor_status": "MONITOR_VERIFIED",
       "confidence": "HIGH",
@@ -178,8 +178,8 @@
       "source_country": "FR",
       "campaign_scope": "FR",
       "authority": "OFFICIAL_PUBLIC_MONITOR",
-      "high_streak": 53,
-      "live_high_streak": 53,
+      "high_streak": 54,
+      "live_high_streak": 54,
       "announcement_impact": 4,
       "parser": "winamax_parrainage_fr",
       "valid_authority": true,
@@ -193,7 +193,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.kraken.com/referrals",
       "parser": "kraken_referral_fr",
-      "detected_at": "2026-12-22T15:52:22.267817+00:00",
+      "detected_at": "2026-12-23T15:47:59.633076+00:00",
       "canonical_fields": {
         "referee_reward": "200 € en cryptomonnaies",
         "conditions": "Kraken indique généralement un bonus équivalent à 20 € en Bitcoin pour la France, après dépôt et volume de trading réalisés sous 30 jours. Les seuils exacts restent affichés dans l'application et le versement peut prendre jusqu'à 21 jours."
@@ -208,7 +208,7 @@
         "structured_data_present",
         "no_reward_phrase_found",
         "rejected_extraction",
-        "page_fp=599ef5fd26b7ea92",
+        "page_fp=f29b5767ef61f494",
         "http_status=200",
         "is_live=True",
         "source_country=GLOBAL"
@@ -242,68 +242,32 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:22.239379+00:00",
+      "last_success_at": "2026-12-23T15:47:59.613251+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
     {
       "program": "boursobank",
-      "status": "REVIEW",
-      "confidence": "REVIEW",
+      "status": "ERROR",
+      "confidence": "REJECT",
       "source_url": "https://www.boursobank.com/bon-plan/parrainage-boursobank",
       "parser": "boursobank_parrainage_fr",
-      "detected_at": "2026-12-22T15:52:23.024962+00:00",
+      "detected_at": "2026-12-23T15:48:24.882699+00:00",
       "canonical_fields": {
         "referee_reward": "Programme à confirmer",
         "conditions": "La disponibilité et le montant du parrainage BoursoBank changent selon les campagnes. Aucun bonus ne doit être considéré comme garanti avant sa confirmation sur le parcours officiel."
       },
-      "observed_fields": {
-        "referee_reward": "jusqu'à 180 €",
-        "reward_type": "tiered_cash",
-        "campaign_variant": "public_bon_plan",
-        "min_deposit": "300 €",
-        "qualification_days": "30"
-      },
-      "changes": [
-        {
-          "field": "referee_reward",
-          "old": "Programme à confirmer",
-          "new": "jusqu'à 180 €"
-        },
-        {
-          "field": "min_deposit",
-          "old": null,
-          "new": "300 €"
-        },
-        {
-          "field": "qualification_days",
-          "old": null,
-          "new": "30"
-        },
-        {
-          "field": "reward_type",
-          "old": null,
-          "new": "tiered_cash"
-        },
-        {
-          "field": "campaign_variant",
-          "old": null,
-          "new": "public_bon_plan"
-        }
-      ],
+      "observed_fields": {},
+      "changes": [],
       "notes": [
-        "boursobank_partial",
-        "field_missing_in_observation:conditions",
-        "needs_human_review",
-        "page_fp=83b8889d55ed0fef",
-        "http_status=200",
-        "is_live=True",
-        "source_country=FR"
+        "fetch_failed",
+        "http_status=0",
+        "TEMPORARY_ERROR"
       ],
-      "error": null,
-      "business_fingerprint": "campaign_variant=public_bon_plan|min_deposit=300 €|qualification_days=30|referee_reward=jusqu'à 180 €|reward_type=tiered_cash",
+      "error": "URL error for https://www.boursobank.com/bon-plan/parrainage-boursobank: <urlopen error _ssl.c:1001: The handshake operation timed out>",
+      "business_fingerprint": "",
       "html_changed_hint": false,
-      "failure_code": "AMBIGUOUS_REWARD",
+      "failure_code": "TEMPORARY_ERROR",
       "source_class": "VERIFIED_OFFICIAL",
       "offer_kind": "PUBLIC_CAMPAIGN",
       "monitor_status": "PUBLIC_MONITORABLE_PENDING",
@@ -328,21 +292,18 @@
         "personal_code": "TELEGRAM_OPERATOR",
         "personal_link": "TELEGRAM_OPERATOR"
       },
-      "consecutive_fetch_failures": 0,
+      "consecutive_fetch_failures": 1,
       "last_success_at": "2026-12-22T15:52:23.020841+00:00",
       "is_live": true,
-      "evidence_excerpts": {
-        "referee_reward": "ire Le Parrainage compte bancaire Partagez votre expérience BoursoBank avec vos proches ! Jusqu'à 180€ offerts avec une invitation pour toute 1ère ouverture de compte bancaire suivie d'un 1er ",
-        "min_deposit": "la demande d'ouverture de Compte Bancaire est assortie d’un 1er versement d'un minimum de 300€, suivie d’un minimum d’une opération par carte bancaire chaque mois pendant les 3 mois su"
-      }
+      "evidence_excerpts": {}
     },
     {
       "program": "paypal",
-      "status": "REJECTED",
+      "status": "ERROR",
       "confidence": "REJECT",
       "source_url": "https://www.paypal.com/uk/webapps/mpp/invite/terms",
       "parser": "paypal_referral_fr",
-      "detected_at": "2026-12-22T15:52:24.008689+00:00",
+      "detected_at": "2026-12-23T15:48:25.007606+00:00",
       "canonical_fields": {
         "referee_reward": "10 €",
         "conditions": "Un achat minimum de 5 € doit être effectué dans les 30 jours suivant l'inscription pour déclencher le crédit."
@@ -350,20 +311,14 @@
       "observed_fields": {},
       "changes": [],
       "notes": [
-        "structured_data_present",
-        "no_reward_phrase_found",
-        "field_authority_dropped=['conditions']",
-        "no_fr_authority=['conditions']",
-        "rejected_extraction",
-        "page_fp=e180b4cc73003a25",
-        "http_status=200",
-        "is_live=True",
-        "source_country=UK"
+        "fetch_failed",
+        "http_status=403",
+        "403_ANTIBOT"
       ],
-      "error": null,
+      "error": "HTTP 403 for https://www.paypal.com/uk/webapps/mpp/invite/terms",
       "business_fingerprint": "",
       "html_changed_hint": false,
-      "failure_code": "NO_PUBLIC_OFFER",
+      "failure_code": "403_ANTIBOT",
       "source_class": "VERIFIED_OFFICIAL",
       "offer_kind": "PUBLIC_CAMPAIGN",
       "monitor_status": "NO_PUBLIC_REFERRAL_SOURCE",
@@ -388,7 +343,7 @@
         "personal_code": "TELEGRAM_OPERATOR",
         "personal_link": "TELEGRAM_OPERATOR"
       },
-      "consecutive_fetch_failures": 0,
+      "consecutive_fetch_failures": 1,
       "last_success_at": "2026-12-22T15:52:23.993940+00:00",
       "is_live": true,
       "evidence_excerpts": {}
@@ -399,7 +354,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.airbnb.fr/help/article/2856",
       "parser": "airbnb_referral_fr",
-      "detected_at": "2026-12-22T15:52:26.363749+00:00",
+      "detected_at": "2026-12-23T15:48:27.509925+00:00",
       "canonical_fields": {
         "referee_reward": "Réduction sur la 1ère réservation",
         "conditions": "La réduction s'applique sur la première réservation effectuée via le lien de parrainage. Le montant exact peut varier selon les offres promotionnelles Airbnb en cours."
@@ -447,7 +402,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:26.180580+00:00",
+      "last_success_at": "2026-12-23T15:48:27.379109+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -457,7 +412,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.bybit.com/en/help-center/article/Referral-Program",
       "parser": "bybit_referral_fr",
-      "detected_at": "2026-12-22T15:52:27.244204+00:00",
+      "detected_at": "2026-12-23T15:48:28.189133+00:00",
       "canonical_fields": {
         "referee_reward": "10% de réduction sur les frais",
         "conditions": "La réduction de 10% est permanente et s'applique dès lors que le code a été renseigné lors de l'inscription."
@@ -503,7 +458,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:27.220740+00:00",
+      "last_success_at": "2026-12-23T15:48:28.171377+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -513,7 +468,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.vinted.fr/help/96",
       "parser": "vinted_referral_fr",
-      "detected_at": "2026-12-22T15:52:27.373042+00:00",
+      "detected_at": "2026-12-23T15:48:28.366408+00:00",
       "canonical_fields": {
         "referee_reward": "inscription via mon lien de parrainage ✅",
         "conditions": "Conditions selon l'offre officielle en vigueur."
@@ -553,7 +508,7 @@
         "personal_code": "TELEGRAM_OPERATOR",
         "personal_link": "TELEGRAM_OPERATOR"
       },
-      "consecutive_fetch_failures": 5,
+      "consecutive_fetch_failures": 6,
       "last_success_at": "2026-12-17T15:04:43.261247+00:00",
       "is_live": true,
       "evidence_excerpts": {}
@@ -564,7 +519,7 @@
       "confidence": "HIGH",
       "source_url": "https://www.winamax.fr/parrainage",
       "parser": "winamax_parrainage_fr",
-      "detected_at": "2026-12-22T15:52:27.928342+00:00",
+      "detected_at": "2026-12-23T15:48:29.076867+00:00",
       "canonical_fields": {
         "referee_reward": "10 € bonus + 10 € freebets",
         "conditions": "Le code AD8RAY doit être saisi directement sur winamax.fr. Offre réservée aux nouveaux clients de 18 ans et plus. Conditions de mise applicables."
@@ -584,7 +539,7 @@
         "winamax_cash_freebet_pair",
         "field_missing_in_observation:conditions",
         "high_confidence_candidate",
-        "page_fp=6795c15dfc2fbccf",
+        "page_fp=9149538a6d06db53",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
@@ -596,8 +551,8 @@
       "source_class": "VERIFIED_OFFICIAL",
       "offer_kind": "PUBLIC_CAMPAIGN",
       "monitor_status": "MONITOR_VERIFIED",
-      "high_streak": 53,
-      "live_high_streak": 53,
+      "high_streak": 54,
+      "live_high_streak": 54,
       "fixture_high_streak": 0,
       "parser_tests_passed": true,
       "impact_count": 4,
@@ -618,7 +573,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:27.926112+00:00",
+      "last_success_at": "2026-12-23T15:48:29.075161+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -628,7 +583,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.coinbase.com/invite",
       "parser": "coinbase_referral_fr",
-      "detected_at": "2026-12-22T15:52:28.022767+00:00",
+      "detected_at": "2026-12-23T15:48:29.235632+00:00",
       "canonical_fields": {
         "referee_reward": "Bonus variable",
         "conditions": "Le montant, le volume de transactions requis et la période de qualification dépendent de la campagne Coinbase présentée au nouvel utilisateur. La récompense peut varier et le programme peut être modifié ou retiré."
@@ -638,7 +593,7 @@
       "notes": [
         "empty_or_short_page",
         "rejected_extraction",
-        "page_fp=2a618ddc1034165f",
+        "page_fp=383eb5792953e802",
         "http_status=200",
         "is_live=True",
         "source_country=US"
@@ -672,7 +627,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:28.021105+00:00",
+      "last_success_at": "2026-12-23T15:48:29.234408+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -682,7 +637,7 @@
       "confidence": "REVIEW",
       "source_url": "https://shop.ledger.com/pages/referral-program",
       "parser": "ledger_referral_fr",
-      "detected_at": "2026-12-22T15:52:28.220067+00:00",
+      "detected_at": "2026-12-23T15:48:29.608178+00:00",
       "canonical_fields": {
         "referee_reward": "20 € en Bitcoin",
         "conditions": "L'achat d'un appareil Ledger sur le site officiel via le code de parrainage est requis pour bénéficier du bonus."
@@ -705,7 +660,7 @@
         "field_missing_in_observation:referee_reward",
         "field_missing_in_observation:conditions",
         "needs_human_review",
-        "page_fp=a6e42d4783e430b6",
+        "page_fp=6dd1a53b93d3b618",
         "http_status=200",
         "is_live=True",
         "source_country=GLOBAL"
@@ -739,7 +694,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:28.212349+00:00",
+      "last_success_at": "2026-12-23T15:48:29.601941+00:00",
       "is_live": true,
       "evidence_excerpts": {
         "reward_type": "Ledger - certified secure crypto Hardware Wallets | Ledger Why Ledger Products Use Cases Enterprise Join the platform Lear"
@@ -751,7 +706,7 @@
       "confidence": "REVIEW",
       "source_url": "https://swissborg.com/fr",
       "parser": "swissborg_referral_fr",
-      "detected_at": "2026-12-22T15:52:28.563264+00:00",
+      "detected_at": "2026-12-23T15:48:29.856149+00:00",
       "canonical_fields": {
         "referee_reward": "Jusqu'à 50 € en Bitcoin",
         "conditions": "Le filleul doit être nouveau, compléter le KYC et réussir le défi affiché dans l'application. La campagne actuelle peut demander un dépôt puis au moins 100 € d'échanges. La récompense prend la forme d'un coupon fixe ou d'un ticket allant jusqu'à 50 € en Bitcoin."
@@ -762,14 +717,15 @@
         "swissborg_no_referral_block_on_page",
         "field_missing_in_observation:referee_reward",
         "field_missing_in_observation:conditions",
-        "page_fp=8f638e2c587bf1da",
+        "html_changed_but_business_unchanged",
+        "page_fp=e14cf44f4e818c9b",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
       ],
       "error": null,
       "business_fingerprint": "",
-      "html_changed_hint": false,
+      "html_changed_hint": true,
       "failure_code": "NO_PUBLIC_OFFER",
       "source_class": "AUTH_APP_ONLY",
       "offer_kind": "APP_PERSONALIZED",
@@ -796,7 +752,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:28.558158+00:00",
+      "last_success_at": "2026-12-23T15:48:29.852237+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -806,7 +762,7 @@
       "confidence": "HIGH",
       "source_url": "https://fr.igraal.com/parrainage",
       "parser": "igraal_referral_fr",
-      "detected_at": "2026-12-22T15:52:29.268339+00:00",
+      "detected_at": "2026-12-23T15:48:30.404062+00:00",
       "canonical_fields": {
         "referee_reward": "3 €",
         "conditions": "Le bonus de 5 € est crédité après réalisation du premier achat qualifié via iGraal."
@@ -819,7 +775,7 @@
         "igraal_invitation_amount",
         "field_missing_in_observation:conditions",
         "html_changed_but_business_unchanged",
-        "page_fp=bddcbf2d858ddd5e",
+        "page_fp=4f8e53f7c19ecb44",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
@@ -831,8 +787,8 @@
       "source_class": "VERIFIED_OFFICIAL",
       "offer_kind": "PUBLIC_STABLE",
       "monitor_status": "MONITOR_VERIFIED",
-      "high_streak": 22,
-      "live_high_streak": 22,
+      "high_streak": 23,
+      "live_high_streak": 23,
       "fixture_high_streak": 0,
       "parser_tests_passed": true,
       "impact_count": 6,
@@ -853,7 +809,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:29.247208+00:00",
+      "last_success_at": "2026-12-23T15:48:30.389155+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -863,7 +819,7 @@
       "confidence": "REVIEW",
       "source_url": "https://www.hellojoko.com/",
       "parser": "cashback_portal_fr",
-      "detected_at": "2026-12-22T15:52:29.884666+00:00",
+      "detected_at": "2026-12-23T15:48:31.122510+00:00",
       "canonical_fields": {
         "referee_reward": "5 €",
         "conditions": "Le bonus de 5 € est crédité après connexion de la carte bancaire et réalisation du premier achat qualifié."
@@ -874,14 +830,15 @@
         "cashback_no_clear_welcome",
         "field_missing_in_observation:referee_reward",
         "field_missing_in_observation:conditions",
-        "page_fp=ec1f7e8dfda85f1d",
+        "html_changed_but_business_unchanged",
+        "page_fp=686f9fa31685745e",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
       ],
       "error": null,
       "business_fingerprint": "",
-      "html_changed_hint": false,
+      "html_changed_hint": true,
       "failure_code": "AMBIGUOUS_REWARD",
       "source_class": "AUTH_APP_ONLY",
       "offer_kind": "APP_PERSONALIZED",
@@ -908,7 +865,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:29.881777+00:00",
+      "last_success_at": "2026-12-23T15:48:31.120155+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -918,7 +875,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.okx.com/join",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:30.546353+00:00",
+      "detected_at": "2026-12-23T15:48:31.582013+00:00",
       "canonical_fields": {
         "referee_reward": "250 € en Bitcoin",
         "conditions": "Conditions selon l'offre officielle en vigueur."
@@ -958,7 +915,7 @@
         "personal_code": "TELEGRAM_OPERATOR",
         "personal_link": "TELEGRAM_OPERATOR"
       },
-      "consecutive_fetch_failures": 1,
+      "consecutive_fetch_failures": 2,
       "last_success_at": "2026-12-21T17:54:58.031872+00:00",
       "is_live": true,
       "evidence_excerpts": {}
@@ -969,7 +926,7 @@
       "confidence": "REVIEW",
       "source_url": "https://www.totalenergies.fr/",
       "parser": "totalenergies_referral_fr",
-      "detected_at": "2026-12-22T15:52:31.548169+00:00",
+      "detected_at": "2026-12-23T15:48:32.732994+00:00",
       "canonical_fields": {
         "referee_reward": "50 €",
         "conditions": "Le crédit de 20 € est appliqué sur la première facture émise après activation du contrat, généralement dans les 2 à 3 mois suivant la souscription.",
@@ -983,7 +940,7 @@
         "field_missing_in_observation:conditions",
         "field_missing_in_observation:reward_type",
         "html_changed_but_business_unchanged",
-        "page_fp=17055a599e90d5e8",
+        "page_fp=796a5e90024d3a78",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
@@ -1017,7 +974,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:31.545250+00:00",
+      "last_success_at": "2026-12-23T15:48:32.730696+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1027,7 +984,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.unibet.fr/promotions",
       "parser": "unibet_promos_fr",
-      "detected_at": "2026-12-22T15:52:32.638139+00:00",
+      "detected_at": "2026-12-23T15:48:34.300388+00:00",
       "canonical_fields": {
         "referee_reward": "100 €",
         "conditions": "Offre réservée aux nouveaux clients de 18 ans et plus. Un dépôt et une mise minimale de 10 € sont requis. Les conditions de mise s'appliquent avant tout retrait."
@@ -1040,7 +997,7 @@
         "structured_data_present",
         "no_reward_phrase_found",
         "rejected_extraction",
-        "page_fp=c6d21bc2017ad711",
+        "page_fp=5816b93533caac15",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
@@ -1074,7 +1031,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:32.628895+00:00",
+      "last_success_at": "2026-12-23T15:48:34.293370+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1084,7 +1041,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.gemini.com/referrals",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:33.724113+00:00",
+      "detected_at": "2026-12-23T15:48:34.608014+00:00",
       "canonical_fields": {
         "referee_reward": "20 € en Bitcoin",
         "conditions": "Le montant du bonus dépend de l'offre Gemini en vigueur. Vérifiez les conditions dans l'application lors de votre inscription."
@@ -1094,7 +1051,7 @@
       "notes": [
         "challenge_or_error_page",
         "rejected_extraction",
-        "page_fp=ab3853cd3854201c",
+        "page_fp=6c3c79bbe6f88e95",
         "http_status=200",
         "is_live=True",
         "source_country=US"
@@ -1128,7 +1085,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:33.710140+00:00",
+      "last_success_at": "2026-12-23T15:48:34.597665+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1138,7 +1095,7 @@
       "confidence": "REJECT",
       "source_url": "https://robinhood.com/us/en/support/",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:33.724488+00:00",
+      "detected_at": "2026-12-23T15:48:34.608354+00:00",
       "canonical_fields": {
         "referee_reward": "10 €",
         "conditions": "Robinhood annonce 10 € ou plus en crypto. Le dépôt minimum et le montant exact de la récompense sont ceux indiqués dans l'application au moment de l'inscription."
@@ -1187,7 +1144,7 @@
       "confidence": "REVIEW",
       "source_url": "https://www.acheel.com/",
       "parser": "acheel_referral_fr",
-      "detected_at": "2026-12-22T15:52:34.475802+00:00",
+      "detected_at": "2026-12-23T15:48:35.805730+00:00",
       "canonical_fields": {
         "referee_reward": "1 mois",
         "conditions": "Le premier mois est offert sur toute nouvelle souscription via le lien avec le code ADBE5645."
@@ -1232,7 +1189,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:34.472738+00:00",
+      "last_success_at": "2026-12-23T15:48:35.803444+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1242,7 +1199,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.betclic.fr/aide/parrainage",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:34.827150+00:00",
+      "detected_at": "2026-12-23T15:48:35.914604+00:00",
       "canonical_fields": {
         "referee_reward": "100 €",
         "conditions": "Offre réservée aux nouveaux clients de 18 ans et plus. Un dépôt et une mise minimale de 10 € sont requis. Le bonus est soumis à des conditions de mise avant tout retrait."
@@ -1282,7 +1239,7 @@
         "personal_code": "TELEGRAM_OPERATOR",
         "personal_link": "TELEGRAM_OPERATOR"
       },
-      "consecutive_fetch_failures": 112,
+      "consecutive_fetch_failures": 113,
       "last_success_at": "2026-08-12T20:14:17.258228+00:00",
       "is_live": true,
       "evidence_excerpts": {}
@@ -1293,7 +1250,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.heetch.com/fr",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:34.994863+00:00",
+      "detected_at": "2026-12-23T15:48:36.348738+00:00",
       "canonical_fields": {
         "referee_reward": "5 €",
         "conditions": "La réduction de 5 € s'applique sur la première course uniquement, après saisie du code dans l'application."
@@ -1337,7 +1294,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:34.987292+00:00",
+      "last_success_at": "2026-12-23T15:48:36.343217+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1347,7 +1304,7 @@
       "confidence": "HIGH",
       "source_url": "https://www.nrjmobile.fr/",
       "parser": "nrj_mobile_referral_fr",
-      "detected_at": "2026-12-22T15:52:35.465143+00:00",
+      "detected_at": "2026-12-23T15:48:37.014901+00:00",
       "canonical_fields": {
         "referee_reward": "10 €",
         "conditions": "Conditions selon l'offre officielle en vigueur."
@@ -1371,8 +1328,8 @@
       "source_class": "OFFICIAL_BUT_NOT_MACHINE_READABLE",
       "offer_kind": "PUBLIC_CAMPAIGN",
       "monitor_status": "MONITOR_VERIFIED",
-      "high_streak": 66,
-      "live_high_streak": 66,
+      "high_streak": 67,
+      "live_high_streak": 67,
       "fixture_high_streak": 0,
       "parser_tests_passed": true,
       "impact_count": 4,
@@ -1393,7 +1350,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:35.462131+00:00",
+      "last_success_at": "2026-12-23T15:48:37.012477+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1403,7 +1360,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.whatnot.com/",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:36.002414+00:00",
+      "detected_at": "2026-12-23T15:48:38.223916+00:00",
       "canonical_fields": {
         "referee_reward": "tu reçois le même montant en crédit quand ton ami passe sa première commande",
         "conditions": "Conditions selon l'offre officielle en vigueur."
@@ -1415,7 +1372,7 @@
         "field_authority_dropped=['conditions']",
         "no_fr_authority=['conditions']",
         "rejected_extraction",
-        "page_fp=118ed0bd7d2ef510",
+        "page_fp=5254be39d463f65d",
         "http_status=200",
         "is_live=True",
         "source_country=US"
@@ -1449,7 +1406,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:35.873332+00:00",
+      "last_success_at": "2026-12-23T15:48:38.127375+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1459,7 +1416,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.binance.com/en/activity/referral",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:36.253182+00:00",
+      "detected_at": "2026-12-23T15:48:38.281374+00:00",
       "canonical_fields": {
         "referee_reward": "10% de réduction sur les frais",
         "conditions": "La réduction de 10% est permanente et s'applique sur l'ensemble des transactions dès lors que le code a été saisi lors de l'inscription."
@@ -1469,7 +1426,7 @@
       "notes": [
         "no_reward_phrase_found",
         "rejected_extraction",
-        "page_fp=efcf2c778e4112ba",
+        "page_fp=cd98a0315608c1b8",
         "http_status=202",
         "is_live=True",
         "source_country=GLOBAL"
@@ -1503,7 +1460,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:36.251978+00:00",
+      "last_success_at": "2026-12-23T15:48:38.280535+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1513,7 +1470,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.fdj.fr/",
       "parser": "operator_only_stub",
-      "detected_at": "2026-12-22T15:52:36.253565+00:00",
+      "detected_at": "2026-12-23T15:48:38.281705+00:00",
       "canonical_fields": {
         "referee_reward": "1. Crée un compte FDJ via le lien ci-dessus",
         "conditions": "Conditions selon l'offre officielle en vigueur."
@@ -1562,7 +1519,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.omio.com/",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:36.253905+00:00",
+      "detected_at": "2026-12-23T15:48:38.281983+00:00",
       "canonical_fields": {
         "referee_reward": "10 €",
         "conditions": "La réduction de 10 € s'applique uniquement sur la première réservation effectuée via Omio."
@@ -1611,7 +1568,7 @@
       "confidence": "REVIEW",
       "source_url": "https://www.widilo.fr/",
       "parser": "cashback_portal_fr",
-      "detected_at": "2026-12-22T15:52:37.229611+00:00",
+      "detected_at": "2026-12-23T15:48:41.269314+00:00",
       "canonical_fields": {
         "referee_reward": "5 €",
         "conditions": "Le bonus de bienvenue est variable selon l'offre promotionnelle Widilo en cours au moment de l'inscription."
@@ -1623,7 +1580,7 @@
         "field_missing_in_observation:referee_reward",
         "field_missing_in_observation:conditions",
         "html_changed_but_business_unchanged",
-        "page_fp=5d9f819102b98145",
+        "page_fp=78356764f39d1120",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
@@ -1657,7 +1614,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:37.220959+00:00",
+      "last_success_at": "2026-12-23T15:48:41.261841+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1667,7 +1624,7 @@
       "confidence": "REVIEW",
       "source_url": "https://www.ebuyclub.com/",
       "parser": "cashback_portal_fr",
-      "detected_at": "2026-12-22T15:52:37.340014+00:00",
+      "detected_at": "2026-12-23T15:48:41.383389+00:00",
       "canonical_fields": {
         "referee_reward": "5 €",
         "conditions": "Le bonus de 5 € est crédité après réalisation du premier achat éligible via eBuyClub."
@@ -1679,7 +1636,7 @@
         "field_missing_in_observation:referee_reward",
         "field_missing_in_observation:conditions",
         "html_changed_but_business_unchanged",
-        "page_fp=0714926e7cf79bc8",
+        "page_fp=5c7668f5f935837f",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
@@ -1713,7 +1670,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:37.335751+00:00",
+      "last_success_at": "2026-12-23T15:48:41.380223+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1723,7 +1680,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.poulpeo.com/",
       "parser": "cashback_portal_fr",
-      "detected_at": "2026-12-22T15:52:37.407951+00:00",
+      "detected_at": "2026-12-23T15:48:41.471676+00:00",
       "canonical_fields": {
         "referee_reward": "5 €",
         "conditions": "Le bonus de 5 € est crédité après réalisation du premier achat éligible via Poulpeo."
@@ -1763,7 +1720,7 @@
         "personal_code": "TELEGRAM_OPERATOR",
         "personal_link": "TELEGRAM_OPERATOR"
       },
-      "consecutive_fetch_failures": 59,
+      "consecutive_fetch_failures": 60,
       "last_success_at": "2026-10-23T13:25:58.592142+00:00",
       "is_live": true,
       "evidence_excerpts": {}
@@ -1774,7 +1731,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.revolut.com/referral/",
       "parser": "app_personalized_stub",
-      "detected_at": "2026-12-22T15:52:37.622454+00:00",
+      "detected_at": "2026-12-23T15:48:41.745968+00:00",
       "canonical_fields": {
         "referee_reward": "Avantage",
         "conditions": "Le nombre d’achats, leur montant minimum, la date limite et l’existence d’un avantage pour le filleul varient selon la campagne affichée dans l’application Revolut. Aucun montant fixe n’est garanti."
@@ -1785,7 +1742,7 @@
         "app_personalized_no_public_fixed_reward",
         "offer_kind=APP_PERSONALIZED",
         "rejected_extraction",
-        "page_fp=179d59d80a9343ae",
+        "page_fp=e058323f3ebd8792",
         "http_status=200",
         "is_live=True",
         "source_country=GLOBAL"
@@ -1819,7 +1776,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:37.621363+00:00",
+      "last_success_at": "2026-12-23T15:48:41.745195+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1829,7 +1786,7 @@
       "confidence": "REJECT",
       "source_url": "https://traderepublic.com/fr-fr/support",
       "parser": "app_personalized_stub",
-      "detected_at": "2026-12-22T15:52:38.055816+00:00",
+      "detected_at": "2026-12-23T15:48:42.144552+00:00",
       "canonical_fields": {
         "referee_reward": "Action ou ETF",
         "conditions": "La récompense et les critères sont personnalisés et visibles dans l’application. Le filleul reçoit une action ou un ETF uniquement après avoir rempli toutes les conditions de sa campagne."
@@ -1840,7 +1797,7 @@
         "app_personalized_no_public_fixed_reward",
         "offer_kind=APP_PERSONALIZED",
         "rejected_extraction",
-        "page_fp=c2fc36be49bad048",
+        "page_fp=b80a8cda1813f39e",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
@@ -1874,7 +1831,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:38.054696+00:00",
+      "last_success_at": "2026-12-23T15:48:42.143773+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1884,7 +1841,7 @@
       "confidence": "REJECT",
       "source_url": "https://bitstack-app.com/",
       "parser": "app_personalized_stub",
-      "detected_at": "2026-12-22T15:52:38.327169+00:00",
+      "detected_at": "2026-12-23T15:48:42.553216+00:00",
       "canonical_fields": {
         "referee_reward": "5 € en Bitcoin",
         "conditions": "Les conditions publiées en avril 2026 exigent une identité vérifiée, 100 € cumulés d'achats de Bitcoin et un plan d'épargne actif dans les 30 jours. Le filleul reçoit alors 5 € en Bitcoin, généralement crédités sous sept jours."
@@ -1895,7 +1852,7 @@
         "app_personalized_no_public_fixed_reward",
         "offer_kind=APP_PERSONALIZED",
         "rejected_extraction",
-        "page_fp=2b954d25b6d553de",
+        "page_fp=36c3ce8e0dab82af",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
@@ -1929,7 +1886,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:38.325963+00:00",
+      "last_success_at": "2026-12-23T15:48:42.552328+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -1939,7 +1896,7 @@
       "confidence": "REVIEW",
       "source_url": "https://finary.com/fr",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:38.467221+00:00",
+      "detected_at": "2026-12-23T15:48:42.788270+00:00",
       "canonical_fields": {
         "referee_reward": "1 mois Premium",
         "conditions": "Un mois d'accès Premium est offert après inscription via le code KEDEA4."
@@ -1951,14 +1908,15 @@
         "multiple_reward_candidates_no_guess",
         "field_missing_in_observation:referee_reward",
         "field_missing_in_observation:conditions",
-        "page_fp=2f1c9bd6299f0a79",
+        "html_changed_but_business_unchanged",
+        "page_fp=939ddec3758f6e44",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
       ],
       "error": null,
       "business_fingerprint": "",
-      "html_changed_hint": false,
+      "html_changed_hint": true,
       "failure_code": "AMBIGUOUS_REWARD",
       "source_class": "AUTH_APP_ONLY",
       "offer_kind": "APP_PERSONALIZED",
@@ -1985,53 +1943,35 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:38.446556+00:00",
+      "last_success_at": "2026-12-23T15:48:42.772571+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
     {
       "program": "lolivier",
-      "status": "REVIEW",
-      "confidence": "REVIEW",
+      "status": "REJECTED",
+      "confidence": "REJECT",
       "source_url": "https://www.lolivier.fr/assurance-auto/offre-parrainage",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:40.090041+00:00",
+      "detected_at": "2026-12-23T15:48:42.895917+00:00",
       "canonical_fields": {
         "referee_reward": "50 €",
         "conditions": "Le crédit de 50 € est déduit sur le premier paiement du contrat souscrit via le code LOA-GVSN35. Numéro de parrain : 5950467715."
       },
-      "observed_fields": {
-        "expiry_date": "31/12/2027",
-        "conditions": "conditions valable jusqu'au 31/12/2027. À compter du 1er janvier 2027, exclusion faite des devis réalisés sur les comparateurs."
-      },
-      "changes": [
-        {
-          "field": "conditions",
-          "old": "Le crédit de 50 € est déduit sur le premier paiement du contrat souscrit via le code LOA-GVSN35. Numéro de parrain : 5950467715.",
-          "new": "conditions valable jusqu'au 31/12/2027. À compter du 1er janvier 2027, exclusion faite des devis réalisés sur les comparateurs."
-        },
-        {
-          "field": "expiry_date",
-          "old": null,
-          "new": "31/12/2027"
-        }
-      ],
+      "observed_fields": {},
+      "changes": [],
       "notes": [
-        "structured_data_present",
-        "multiple_amounts=['250 €', '50 €', '20 €']",
-        "multiple_reward_candidates_no_guess",
-        "reward_candidates=['250 €', 'jusqu’à 250 €', \"jusqu'à 250 €\", '50 € en auto', \"ainsi jusqu'à 250 € / an\"]",
-        "field_missing_in_observation:referee_reward",
-        "needs_human_review",
-        "page_fp=95473056d0900edb",
+        "empty_or_short_page",
+        "rejected_extraction",
+        "page_fp=d02032286070b4dd",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
       ],
       "error": null,
-      "business_fingerprint": "conditions=conditions valable jusqu'au 31/12/2027. à compter du 1er janvier 2027, exclusion faite des devis réalisés sur les comparat€s.|expiry_date=31/12/2027",
+      "business_fingerprint": "",
       "html_changed_hint": false,
-      "failure_code": "AMBIGUOUS_REWARD",
+      "failure_code": "EMPTY_PAGE",
       "source_class": "OFFICIAL_BUT_NOT_MACHINE_READABLE",
       "offer_kind": "PUBLIC_CAMPAIGN",
       "monitor_status": "PUBLIC_MONITORABLE_PENDING",
@@ -2057,12 +1997,9 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:40.082020+00:00",
+      "last_success_at": "2026-12-23T15:48:42.895166+00:00",
       "is_live": true,
-      "evidence_excerpts": {
-        "conditions": "ois remboursés * ! C’est aussi simple que ça. *remboursement sous 3 mois. Offre soumise à conditions valable jusqu'au 31/12/2027. À compter du 1er janvier 2027, exclusion faite des devis réalisés sur les comparateurs. Vo",
-        "expiry_date": "si simple que ça. *remboursement sous 3 mois. Offre soumise à conditions valable jusqu'au 31/12/2027. À compter du 1er janvier 2027, exclusion faite des devis réalisés sur les comparateurs. "
-      }
+      "evidence_excerpts": {}
     },
     {
       "program": "plum",
@@ -2070,7 +2007,7 @@
       "confidence": "REJECT",
       "source_url": "https://withplum.com/",
       "parser": "app_personalized_stub",
-      "detected_at": "2026-12-22T15:52:40.246024+00:00",
+      "detected_at": "2026-12-23T15:48:43.102074+00:00",
       "canonical_fields": {
         "referee_reward": "10 €",
         "conditions": "Conditions selon l'offre officielle en vigueur."
@@ -2081,7 +2018,7 @@
         "app_personalized_no_public_fixed_reward",
         "offer_kind=APP_PERSONALIZED",
         "rejected_extraction",
-        "page_fp=9606606d31a0b3a4",
+        "page_fp=b666ff84a75cc992",
         "http_status=200",
         "is_live=True",
         "source_country=FR"
@@ -2115,7 +2052,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:40.244889+00:00",
+      "last_success_at": "2026-12-23T15:48:43.101261+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -2125,7 +2062,7 @@
       "confidence": "REJECT",
       "source_url": "https://deblock.com/",
       "parser": "app_personalized_stub",
-      "detected_at": "2026-12-22T15:52:40.730279+00:00",
+      "detected_at": "2026-12-23T15:48:43.605896+00:00",
       "canonical_fields": {
         "referee_reward": "Récompense",
         "conditions": "Les campagnes Deblock peuvent proposer une récompense fixe ou variable. Le montant et les actions requises doivent être confirmés dans les conditions de la campagne active au moment de l’inscription."
@@ -2170,7 +2107,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:40.729201+00:00",
+      "last_success_at": "2026-12-23T15:48:43.605078+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -2180,7 +2117,7 @@
       "confidence": "REJECT",
       "source_url": "https://wise.com/invite",
       "parser": "app_personalized_stub",
-      "detected_at": "2026-12-22T15:52:41.296185+00:00",
+      "detected_at": "2026-12-23T15:48:44.386621+00:00",
       "canonical_fields": {
         "referee_reward": "Frais sur le 1er transfert",
         "conditions": "La réduction porte uniquement sur les frais du premier transfert. Elle ne s'applique pas aux transferts suivants."
@@ -2191,7 +2128,7 @@
         "app_personalized_no_public_fixed_reward",
         "offer_kind=APP_PERSONALIZED",
         "rejected_extraction",
-        "page_fp=fa84217519522e78",
+        "page_fp=7a5c7202de29205e",
         "http_status=200",
         "is_live=True",
         "source_country=GLOBAL"
@@ -2225,7 +2162,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:41.295087+00:00",
+      "last_success_at": "2026-12-23T15:48:44.385822+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     },
@@ -2235,7 +2172,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.enligne.parionssport.fdj.fr/",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:42.803680+00:00",
+      "detected_at": "2026-12-23T15:48:45.520089+00:00",
       "canonical_fields": {
         "referee_reward": "100 €",
         "conditions": "Offre réservée aux nouveaux clients de 18 ans et plus. Un dépôt et une mise minimale de 10 € sont requis. Les crédits bonus sont soumis à conditions de mise."
@@ -2275,7 +2212,7 @@
         "personal_code": "TELEGRAM_OPERATOR",
         "personal_link": "TELEGRAM_OPERATOR"
       },
-      "consecutive_fetch_failures": 114,
+      "consecutive_fetch_failures": 115,
       "last_success_at": null,
       "is_live": true,
       "evidence_excerpts": {}
@@ -2286,7 +2223,7 @@
       "confidence": "REJECT",
       "source_url": null,
       "parser": "operator_only_stub",
-      "detected_at": "2026-12-22T15:52:42.804210+00:00",
+      "detected_at": "2026-12-23T15:48:45.520593+00:00",
       "canonical_fields": {
         "referee_reward": "Récompenses variables Bitget",
         "conditions": "Les récompenses, seuils de dépôt/trading, délais et Mystery Boxes dépendent de la campagne active affichée par Bitget. AutoFresh ne doit pas inventer un montant fixe."
@@ -2335,7 +2272,7 @@
       "confidence": "REJECT",
       "source_url": null,
       "parser": "operator_only_stub",
-      "detected_at": "2026-12-22T15:52:42.804535+00:00",
+      "detected_at": "2026-12-23T15:48:45.520896+00:00",
       "canonical_fields": {
         "referee_reward": "Avantage de parrainage à confirmer dans l’application",
         "conditions": "L’offre publique FreePrints confirme les tirages gratuits du service, mais pas un barème public stable de parrainage. AutoFresh conserve donc le bonus publié sans le réécrire automatiquement."
@@ -2384,7 +2321,7 @@
       "confidence": "REJECT",
       "source_url": null,
       "parser": "operator_only_stub",
-      "detected_at": "2026-12-22T15:52:42.804953+00:00",
+      "detected_at": "2026-12-23T15:48:45.521166+00:00",
       "canonical_fields": {
         "referee_reward": "Avantage de parrainage affichée par Uber Eats",
         "conditions": "Uber précise que les bonus de parrainage peuvent varier selon le programme et l’offre reçue. Le montant actuellement publié sur 1Parrainage reste historique tant qu’il n’est pas confirmé par l’offre active."
@@ -2433,7 +2370,7 @@
       "confidence": "REJECT",
       "source_url": "https://www.grass.io/",
       "parser": "structured_first",
-      "detected_at": "2026-12-22T15:52:42.975945+00:00",
+      "detected_at": "2026-12-23T15:48:45.659350+00:00",
       "canonical_fields": {
         "referee_reward": "5 000 points",
         "conditions": "Les 5000 points de bienvenue sont crédités après inscription et installation de l'extension. La valeur des tokens GRASS est déterminée par le marché et peut varier significativement."
@@ -2480,7 +2417,7 @@
         "personal_link": "TELEGRAM_OPERATOR"
       },
       "consecutive_fetch_failures": 0,
-      "last_success_at": "2026-12-22T15:52:42.965245+00:00",
+      "last_success_at": "2026-12-23T15:48:45.651945+00:00",
       "is_live": true,
       "evidence_excerpts": {}
     }
@@ -2502,7 +2439,7 @@
       "program": "igraal",
       "impact_count": 6,
       "monitor_status": "MONITOR_VERIFIED",
-      "live_high_streak": 22
+      "live_high_streak": 23
     },
     {
       "program": "joko",
@@ -2628,7 +2565,7 @@
       "program": "nrj-mobile",
       "impact_count": 4,
       "monitor_status": "MONITOR_VERIFIED",
-      "live_high_streak": 66
+      "live_high_streak": 67
     },
     {
       "program": "plum",
@@ -2652,7 +2589,7 @@
       "program": "winamax",
       "impact_count": 4,
       "monitor_status": "MONITOR_VERIFIED",
-      "live_high_streak": 53
+      "live_high_streak": 54
     },
     {
       "program": "acheel",
