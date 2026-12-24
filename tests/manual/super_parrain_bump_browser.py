@@ -20,8 +20,9 @@ OFFERS = ("first", "stale", "untouched", "cooldown")
 OLD = "15/12/2026 12:20:01"
 
 
-async def browser_case(browser, stale, width):
+async def browser_case(browser, stale, width, auth_block=False):
     touched = Counter()
+    login_submits = []
     now = datetime.now(ZoneInfo("Europe/Paris")).strftime("%d/%m/%Y %H:%M:%S")
     cards = dict.fromkeys(OFFERS, OLD)
     cards["cooldown"] = now
@@ -29,6 +30,18 @@ async def browser_case(browser, stale, width):
     async def route_request(route):
         path = urlsplit(route.request.url).path
         if path == "/login":
+            return await route.fulfill(content_type="text/html; charset=utf-8", body=(
+                '<form method="post" action="/login_check">'
+                '<input type="email" name="_username"><input type="password" name="_password">'
+                '<button type="submit">Connexion</button></form>'
+            ))
+        if path == "/login_check":
+            assert route.request.method == "POST"
+            login_submits.append(True)
+            if auth_block:
+                return await route.fulfill(status=403, headers={"cf-mitigated": "challenge"},
+                    content_type="text/html; charset=utf-8",
+                    body="<title>Just a moment</title><p>Verify you are human</p>")
             return await route.fulfill(content_type="text/html; charset=utf-8", body=f"<script>location.replace({json.dumps(DASH)})</script>")
         if path == DASH:
             def card(slug, date):
@@ -63,13 +76,15 @@ async def browser_case(browser, stale, width):
             return await route.fulfill(content_type="text/html; charset=utf-8", body=body)
         await route.abort()
 
-    async def local_context(browser):
+    async def local_context(browser, *, standard=False):
+        assert standard is True
         context = await browser.new_context(viewport={"width": width, "height": 900})
         await context.route("**/*", route_request)
         return context
 
     bumper.new_context = local_context
-    bumper.CONFIG["super"]["url"] = BASE
+    bumper.CONFIG["super"].update(url=BASE, email="fixture@example.test", password="fixture-only")
+    bumper._notify = lambda *_args, **_kwargs: None
     with TemporaryDirectory() as work:
         previous = Path.cwd()
         try:
@@ -77,11 +92,17 @@ async def browser_case(browser, stale, width):
             try:
                 await bumper.run_super(browser)
             except RuntimeError as err:
-                assert stale and "aucun rejeu" in str(err), err
+                assert (auth_block and "cloudflare_turnstile_challenge" in str(err)) or (stale and "aucun rejeu" in str(err)), err
             else:
-                assert not stale
+                assert not stale and not auth_block
             report = json.loads(Path("data/captures/super-parrain-last-cycle.json").read_text())
-            if stale:
+            assert login_submits == [True]
+            if auth_block:
+                assert not touched
+                assert report["auth_block_reason"] == "cloudflare_turnstile_challenge"
+                assert report["saves"] == report["bump_attempts"] == 0
+                assert not Path("last_super_run.txt").exists()
+            elif stale:
                 assert touched == {"first": 1, "stale": 1}
                 assert (report["bump_attempts"], report["saves"], report["bump_unconfirmed"]) == (2, 1, 1)
             else:
@@ -101,8 +122,9 @@ async def main():
         )
         await browser_case(browser, stale=True, width=390)
         await browser_case(browser, stale=False, width=1440)
+        await browser_case(browser, stale=False, width=1440, auth_block=True)
         await browser.close()
-    print("Both offline browser scenarios passed.")
+    print("All three offline browser scenarios passed.")
 
 
 if __name__ == "__main__":

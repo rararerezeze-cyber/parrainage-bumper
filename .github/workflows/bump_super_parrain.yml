@@ -8,8 +8,9 @@ name: Bump — Super Parrain (1x/jour)
 # Concurrency group MUST match activation_canary.yml (serialize races).
 on:
   schedule:
-    # Poll every 2h; while CANARY_PENDING the job decides skip and exits.
-    - cron: "0 */2 * * *"
+    # Same 2h cadence, off the busiest top-of-hour GitHub Actions window.
+    # This wake alone never authorizes a save; all per-code 24h gates remain.
+    - cron: "17 */2 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -21,12 +22,17 @@ concurrency:
   cancel-in-progress: false
 jobs:
   bump:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: write
     steps:
+      # A queued wake must see the latest persisted proof after the previous
+      # serialized run, not the SHA from several hours earlier.
       - uses: actions/checkout@v4
+        with:
+          ref: main
       # Notification dedup state must survive across runners: data/notifications/
       # is gitignored, so every runner starts with an empty filesystem and the
       # per-event TTL (24 h for external blockers) would otherwise reset on every
@@ -63,6 +69,7 @@ jobs:
           ACTION=$(python -c "import json;print(json.load(open('/tmp/decision.json'))['action'])")
           MODE_RT=$(python -c "import json;print(json.load(open('/tmp/decision.json')).get('runtime_mode',''))")
           SKIP=$(python -c "import json;print(json.load(open('/tmp/decision.json')).get('skip_bump',True))")
+          REASON=$(python -c "import json;print(json.load(open('/tmp/decision.json')).get('reason',''))")
           echo "action=$ACTION" >> "$GITHUB_OUTPUT"
           echo "runtime_mode=$MODE_RT" >> "$GITHUB_OUTPUT"
           echo "skip_bump=$SKIP" >> "$GITHUB_OUTPUT"
@@ -88,6 +95,14 @@ jobs:
 
           MODE="$REQUESTED_MODE"
           if [ -z "$MODE" ]; then MODE=auto; fi
+
+          # Preserve the externally imposed login cooldown for auto and manual
+          # runs. This is separate from the time of the last verified bump.
+          if [ "$REASON" = "auth_blocker_retry_cooldown" ]; then
+            echo "action=wait" >> "$GITHUB_OUTPUT"
+            echo "::warning::Super-Parrain: connexion bloquée, nouvel essai automatique après le délai de sécurité"
+            exit 0
+          fi
 
           if [ "$MODE" = "dry_precheck" ]; then
             echo "action=dry" >> "$GITHUB_OUTPUT"
@@ -141,7 +156,7 @@ jobs:
           import json
           from lib.super_parrain_schedule import decide_super_parrain_action, is_eligible
           from pathlib import Path
-          d = decide_super_parrain_action()
+          d = json.loads(Path('/tmp/decision.json').read_text(encoding='utf-8'))
           e, nxt, h = is_eligible()
           out = {
             'workflow': 'bump_super_parrain',
@@ -152,9 +167,10 @@ jobs:
             'run_bump': d.get('run_bump'),
             'skip_bump': d.get('skip_bump'),
             'activation_canary_owns_save': d.get('activation_canary_owns_save'),
-            'eligible_now': e,
-            'next_eligible_at': nxt.isoformat(),
-            'hours_remaining': round(h, 2),
+            'eligible_now': d.get('eligible_now', e),
+            'next_eligible_at': d.get('next_eligible_at', nxt.isoformat()),
+            'hours_remaining': d.get('hours_remaining', round(h, 2)),
+            'auth_block_reason': d.get('auth_block_reason'),
             'last_super_run': Path('last_super_run.txt').read_text(encoding='utf-8').strip()
               if Path('last_super_run.txt').exists() else None,
           }
@@ -208,7 +224,7 @@ jobs:
               exit 0
             fi
             if [ "$RC" -eq 3 ]; then
-              echo "cycle blocked (CANARY_PENDING fail-safe)"
+              echo "cycle blocked by authorization, cooldown or external authentication gate"
               exit 0
             fi
             exit $RC
@@ -218,10 +234,16 @@ jobs:
           exit 0
       - name: Logs
         if: always()
+        env:
+          ACTION: ${{ steps.decide.outputs.action }}
         run: |
-          cat data/captures/bump-super-parrain-gate.json || true
-          cat bumper.log || true
-          cat data/captures/super-parrain-last-cycle.json || true
+          if [ "$ACTION" = "cycle" ] || [ "$ACTION" = "recovery" ]; then
+            cat bumper.log || true
+            cat data/captures/super-parrain-last-cycle.json || true
+          else
+            cat data/captures/bump-super-parrain-gate.json || true
+            echo "BUMP_RESULT=SKIPPED - aucun cycle de remontée lancé par ce passage"
+          fi
           python -c "
           import json
           from lib.super_parrain_schedule import decide_super_parrain_action
@@ -236,8 +258,8 @@ jobs:
           if-no-files-found: ignore
           path: |
             data/captures/bump-super-parrain-gate.json
-            data/captures/super-parrain-last-cycle.json
-            data/captures/write-super-parrain-kraken.json
+            ${{ (steps.decide.outputs.action == 'cycle' || steps.decide.outputs.action == 'recovery') && 'data/captures/super-parrain-last-cycle.json' || '' }}
+            ${{ (steps.decide.outputs.action == 'cycle' || steps.decide.outputs.action == 'recovery') && 'data/captures/write-super-parrain-kraken.json' || '' }}
             data/platform-write-status.json
             bumper.log
             debug_super_*.png

@@ -103,3 +103,14 @@ def test_bumper_suspended_emits_a_visible_warning_annotation():
     assert "::warning::" in DECIDE_STEP
     assert "WRITE_VERIFIED_BUMPER_SUSPENDED" in DECIDE_STEP
     assert "authorize_historical_bumper" in DECIDE_STEP
+
+
+def test_workflow_uses_latest_main_state_and_skips_without_old_success():
+    import yaml
+    steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["bump"]["steps"]
+    checkout = next(s for s in steps if s.get("uses") == "actions/checkout@v4")
+    assert checkout["with"]["ref"] == "main"
+    assert yaml.safe_load(TEXT)["jobs"]["bump"]["if"] == "github.ref == 'refs/heads/main'"
+    assert "auth_blocker_retry_cooldown" in DECIDE_STEP
+    assert "'eligible_now': d.get('eligible_now', e)" in TEXT
+    assert "if [ \"$ACTION\" = \"cycle\" ] || [ \"$ACTION\" = \"recovery\" ]; then" in TEXT[TEXT.index("- name: Logs"):TEXT.index("- name: Upload artifacts")]

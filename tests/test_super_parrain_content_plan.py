@@ -240,7 +240,7 @@ def test_bump_only_path_is_untouched_by_the_plan():
 
 def test_workflow_still_runs_the_full_cycle_and_keeps_its_schedule():
     data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-    assert (data.get(True) or data.get("on"))["schedule"] == [{"cron": "0 */2 * * *"}]
+    assert (data.get(True) or data.get("on"))["schedule"] == [{"cron": "17 */2 * * *"}]
     raw = WORKFLOW.read_text(encoding="utf-8")
     assert "python tools/super_parrain_cycle.py --execute" in raw
     # the historical bumper is never disabled by this change
