@@ -167,7 +167,7 @@ def test_unconfirmed_public_offer_does_not_create_urgent_button():
     assert "NRJ Mobile — gain filleul" not in dumped
     assert "Voir NRJ Mobile" not in dumped
     assert "signalement non confirmé" in dumped
-    assert "Rien d'urgent" in dumped
+    assert "en retard" not in dumped
 
 
 def test_super_parrain_long_overdue_becomes_actionable():
@@ -201,7 +201,7 @@ def test_fresh_successful_monitor_can_report_no_pending_changes():
     health = monitor_health(now, report, batch, run)
     assert health["health"] == "healthy"
     payload = build_payload({"generated_at": now.isoformat(), "monitor": health}, "C_TEST")
-    assert "aucun changement confirmé en attente" in json.dumps(payload, ensure_ascii=False)
+    assert "*Offres*" not in json.dumps(payload, ensure_ascii=False)
 
 
 def test_failed_writers_and_failed_workflow_never_show_stale_no_changes():
@@ -210,8 +210,7 @@ def test_failed_writers_and_failed_workflow_never_show_stale_no_changes():
     run["conclusion"] = "failure"
     health = monitor_health(now, report, batch, run)
     text = json.dumps(build_payload({"monitor": health}, "C_TEST"), ensure_ascii=False)
-    assert "failure" in text
-    assert "6 écriture(s)" in text
+    assert "6 mises à jour en échec" in text
     assert "aucun changement confirmé en attente" not in text
     assert "Rien d'urgent" not in text
 
@@ -300,8 +299,8 @@ def test_antibot_sources_are_visible_as_partial_not_actionable_emergency():
     )
     assert data["action_required"] is False
     text = json.dumps(build_payload(data, "C_TEST"), ensure_ascii=False)
-    assert "sources accessibles" in text
-    assert "anti-bot 403" in text
+    assert "4 sources non vérifiées" in text
+    assert "anti-bot 403" not in text
     assert "Vérifier le suivi AutoFresh" not in text
 
 
@@ -368,4 +367,30 @@ def test_explicit_missed_backlog_slots_remain_visible_not_credited():
     assert data["action_required"] is True
     text = json.dumps(build_payload(data, "C_TEST"), ensure_ascii=False)
     assert "2 créneaux perdus" in text
-    assert "1/3 créneaux dus réussis" in text
+    assert "1/3 confirmées" in text
+
+def test_mobile_summary_is_compact_and_counts_confirmed_out_of_daily_total():
+    data = {
+        "generated_at": "2026-12-24T16:13:00Z",
+        "total_slots": 5, "future_slots": 2, "next_slot": "2026-12-24T17:05:00Z",
+        "sites": {"code": {"done_due": 3, "due": 3, "future": 2},
+                  "parrainage": {"done_due": 0, "due": 3, "future": 2,
+                                 "unconfirmed_due": 3, "overdue_missing": 3}},
+        "super": {"health": "paused"},
+        "monitor": {"health": "degraded", "source_errors": 5, "failed_writes": 0,
+                    "reasons": ["long technical details"], "run_url": "https://github.com/x/y/actions/runs/1"},
+        "candidates": [{"program": "nrjmobile"}], "action_required": True,
+    }
+    payload = build_payload(data, "C_TEST")
+    body = "\n".join(b["text"]["text"] for b in payload["blocks"] if b["type"] == "section")
+    assert len(body) < 340
+    assert "3/5" in body and "0/5" in body
+    assert "3 non confirm\u00e9es" in body
+    assert "18:05" in body and "2 restantes" in body
+    assert "Super-Parrain" in body and "en pause" in body
+    assert "5 sources" in body and "1 signalement non confirm\u00e9" in body
+    assert "long technical details" not in body
+    assert "Turnstile" not in body
+    assert "pas de relance" not in body
+    assert "3/5" in payload["text"]
+    assert "\n" in payload["text"] and r"\n" not in payload["text"]
