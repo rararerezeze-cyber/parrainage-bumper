@@ -45,4 +45,6 @@ def test_daily_summary_uses_paris_day_and_does_not_invent_failed_boosts():
     summary=build_dashboard_data(now=later,schedule=plan,ledger={'site_completions':{'2026-12-25:0':['code']}},candidates=[],super_info={'paused':True,'eligible':True},monitor_info={'health':'healthy'})
     text=json.dumps(build_payload(summary,'C_TEST'),ensure_ascii=False)
     assert 'non confirm' in text and 'en retard' not in text
-    assert 'en pause' in text
+    assert summary['super']['health'] == 'paused'
+    assert 'en pause' not in text
+    assert 'Super-Parrain' not in build_payload(summary,'C_TEST')['text']
