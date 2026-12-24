@@ -263,25 +263,25 @@ def build_dashboard_data(*, now: datetime, schedule: dict[str, Any], ledger: dic
     }
 
 
-def _site_line(label: str, row: dict[str, Any], *, missed_day: int = 0) -> str:
+def _site_line(label: str, row: dict[str, Any], total: int, *, missed_day: int = 0) -> str:
     due = int(row.get("due") or 0)
     done = int(row.get("done_due") or 0)
-    future = int(row.get("future") or 0)
     overdue = int(row.get("overdue_missing") or 0)
+    uncertain = int(row.get("unconfirmed_due") or 0)
+    icon = "\u2705" if done == due and not missed_day else "\u26a0\ufe0f"
+    if not due and not missed_day:
+        icon = "🕒"
+    notes = []
+    if uncertain:
+        notes.append(f"{uncertain} non confirm\u00e9e{'s' if uncertain > 1 else ''}")
     if missed_day:
-        icon, tail = "⚠️", f" · {missed_day} créneau{'x' if missed_day > 1 else ''} perdu{'s' if missed_day > 1 else ''} (non rattrapé{'s' if missed_day > 1 else ''} en rafale)"
-    elif row.get("unconfirmed_due"):
-        uncertain = int(row["unconfirmed_due"])
-        icon, tail = "⚠️", f" · {uncertain} non confirmé(s) ; pas de relance aveugle"
-        if overdue > uncertain:
-            tail += f" · {overdue-uncertain} en retard"
-    elif overdue:
-        icon, tail = "⚠️", f" · {overdue} créneau{'x' if overdue > 1 else ''} en retard"
-    elif done == due:
-        icon, tail = "✅", ""
-    else:
-        icon, tail = "🕒", " · rattrapage encore dans la tolérance"
-    return f"{icon} *{label}* — {done}/{due} créneaux dus réussis" + (f" · {future} à venir" if future else "") + tail
+        notes.append(f"{missed_day} cr\u00e9neau{'x' if missed_day > 1 else ''} perdu{'s' if missed_day > 1 else ''}")
+    late = max(0, overdue - uncertain - missed_day)
+    if late:
+        notes.append(f"{late} en retard")
+    elif done < due and not notes:
+        notes.append("en cours")
+    return f"{icon} *{label}* : {done}/{total} confirm\u00e9es" + (" \u00b7 " + " \u00b7 ".join(notes) if notes else "")
 
 
 def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
@@ -289,77 +289,63 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
     sites = data.get("sites") or {}
     candidates = data.get("candidates") or []
     super_info = data.get("super") or {}
-    if data.get("schedule_missing"):
-        lines = [
-            "⚠️ *Code-Parrainage / Parrainage.co* — planning du jour absent ; "
-            "les remontées d'aujourd'hui ne sont pas confirmées."
-        ]
+    if data.get("schedule_missing") or not data.get("total_slots"):
+        lines = ["\u26a0\ufe0f *Remont\u00e9es* : planning du jour absent"]
     else:
         missed = int(data.get("skipped_slots") or 0)
+        total = int(data["total_slots"])
         lines = [
-            _site_line("Code-Parrainage", sites.get("code") or {}, missed_day=missed),
-            _site_line("Parrainage.co", sites.get("parrainage") or {}, missed_day=missed),
+            _site_line("Code-Parrainage", sites.get("code") or {}, total, missed_day=missed),
+            _site_line("Parrainage.co", sites.get("parrainage") or {}, total, missed_day=missed),
         ]
     next_slot = _dt(data.get("next_slot"))
+    future = int(data.get("future_slots") or 0)
     if next_slot:
-        lines.append(f"🗓️ Prochain créneau aléatoire : {_paris_time(next_slot)} (Paris)")
+        lines.append(f"\U0001f552 *Prochaine* : {_paris_time(next_slot)} \u00b7 {future} restante{'s' if future != 1 else ''}")
 
     health = str(super_info.get("health") or "")
-    last_at = _dt(super_info.get("last_at"))
     next_at = _dt(super_info.get("next_at"))
     if health == "paused":
-        lines.append("⏸️ *Super-Parrain* — remontées automatiques en pause")
+        lines.append("\u23f8\ufe0f *Super-Parrain* : en pause")
     elif health == "auth_blocked":
-        reason = {
-            "cloudflare_turnstile_challenge": "Cloudflare",
-            "rate_limit": "limitation du site",
-        }.get(super_info.get("auth_block_reason"), "accès refusé")
-        next_text = f" · prochain essai au plus tôt {_paris_time(next_at)}" if next_at and next_at > now else " · nouvel essai dû"
-        lines.append(f"⚠️ *Super-Parrain* — connexion bloquée ({reason}), aucune remontée lors du dernier essai{next_text}")
+        lines.append("\u26a0\ufe0f *Super-Parrain* : connexion bloqu\u00e9e \u00b7 aucune remont\u00e9e au dernier essai")
     elif health == "late":
-        lines.append(f"⚠️ *Super-Parrain* — éligible depuis {_paris_time(next_at)} ; cycle anormalement en retard")
+        lines.append("\u26a0\ufe0f *Super-Parrain* : en retard")
     elif health == "eligible":
-        lines.append(f"🕒 *Super-Parrain* — éligible depuis {_paris_time(next_at)} ; le prochain passage automatique s'en charge")
+        lines.append("\U0001f552 *Super-Parrain* : prochain passage attendu")
     elif health == "waiting":
-        lines.append(f"✅ *Super-Parrain* — dernier cycle {_paris_time(last_at)} · prochaine éligibilité {_paris_time(next_at)}")
+        when = f" \u00b7 prochain {_paris_time(next_at)}" if next_at else ""
+        lines.append(f"\u2705 *Super-Parrain* : dernier cycle confirm\u00e9{when}")
     else:
-        lines.append("⚠️ *Super-Parrain* — aucun cycle réussi enregistré")
+        lines.append("\u26a0\ufe0f *Super-Parrain* : non confirm\u00e9")
 
-    lines.append("🖐️ *ReferralCode.tv* — remontée manuelle disponible (Turnstile)")
-    monitor_info = data.get("monitor") or {"health": "unknown", "reasons": ["état du monitor indisponible"]}
+    monitor_info = data.get("monitor") or {}
     monitor_healthy = monitor_info.get("health") == "healthy"
     monitor_partial = monitor_info.get("health") == "partial"
-    if not monitor_healthy:
-        reasons = "; ".join(monitor_info.get("reasons") or ["état indisponible"])
-        marker = "ℹ️" if monitor_partial else "⚠️"
-        lines.append(f"{marker} *Monitor des offres* — {reasons}")
-        if monitor_info.get("run_url"):
-            lines.append(f"<{monitor_info['run_url']}|Voir la dernière exécution du monitor>")
+    notes = []
+    errors = int(monitor_info.get("source_errors") or 0)
+    failed = int(monitor_info.get("failed_writes") or 0)
+    if errors:
+        notes.append(f"{errors} source{'s' if errors != 1 else ''} non v\u00e9rifi\u00e9e{'s' if errors != 1 else ''}")
+    if failed:
+        notes.append(f"{failed} mise{'s' if failed != 1 else ''} \u00e0 jour en \u00e9chec")
+    if not monitor_healthy and not monitor_partial and not (errors or failed):
+        notes.append("suivi incomplet")
     if candidates:
-        # Keep source-monitor signals apart from account shortcuts: neither
-        # the signal nor an inferred reward difference proves a listing changed.
-        lines.append(
-            f"🔎 *Offres publiques* — {len(candidates)} signalement"
-            + ("s" if len(candidates) != 1 else "")
-            + " non confirmé(s) · détails dans les alertes séparées"
-        )
-    elif monitor_healthy:
-        lines.append("✅ *Offres publiques* — aucun changement confirmé en attente")
-    elif monitor_partial:
-        lines.append("ℹ️ *Offres publiques* — aucun signal confirmé sur les sources accessibles ; autres sources non vérifiables")
-    else:
-        lines.append("⚠️ *Offres publiques* — absence de changement non confirmée ; dernière observation à vérifier")
+        count = len(candidates)
+        notes.append(f"{count} signalement{'s' if count != 1 else ''} non confirm\u00e9{'s' if count != 1 else ''}")
+    if notes:
+        lines.append("\U0001f50e *Offres* : " + " \u00b7 ".join(notes))
 
-    needs_check = bool(data.get("action_required")) or (not monitor_healthy and not monitor_partial)
-    if needs_check:
-        state, header = "⚠️ Vérifier le suivi AutoFresh si nécessaire.", "⚠️ AutoFresh — point du jour"
-    else:
-        state, header = "✅ Rien d'urgent. AutoFresh continue automatiquement.", "✅ AutoFresh — point du jour"
-
+    details = monitor_info.get("run_url")
+    context = f"Mis \u00e0 jour {_paris_time(now)} (Paris)"
+    if details and not monitor_healthy:
+        context += f" \u00b7 <{details}|D\u00e9tails de la veille>"
+    header = f"AutoFresh \u00b7 {now.astimezone(PARIS):%d/%m}"
     blocks = [
         {"type": "header", "text": {"type": "plain_text", "text": header}},
-        {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)[:2900]}},
-        {"type": "context", "elements": [{"type": "mrkdwn", "text": f"{state} · mis à jour {_paris_time(now)} (Paris) · lecture seule"}]},
+        {"type": "section", "text": {"type": "mrkdwn", "text": "\n".join(lines)}},
+        {"type": "context", "elements": [{"type": "mrkdwn", "text": context}]},
     ]
 
     # Keep two compact rows. Code-Parrainage is a direct account shortcut,
@@ -386,7 +372,7 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
 
     return {
         "channel": channel,
-        "text": "AutoFresh — point du jour : " + ("vérification utile" if needs_check else "rien d'urgent"),
+        "text": header + "\n" + "\n".join(lines),
         "blocks": blocks,
         "unfurl_links": False,
         "unfurl_media": False,
@@ -451,7 +437,7 @@ def monitor_health(now: datetime, report: dict[str, Any], batch: dict[str, Any],
         "health": "degraded" if reasons else ("partial" if limitations else "healthy"),
         "reasons": reasons + limitations,
         "observed_at": observed_at.isoformat() if observed_at else None,
-        "failed_writes": failed, "run_url": (run or {}).get("html_url"),
+        "source_errors": errors, "failed_writes": failed, "run_url": (run or {}).get("html_url"),
     }
 
 
