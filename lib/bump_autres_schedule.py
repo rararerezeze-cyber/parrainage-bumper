@@ -87,6 +87,9 @@ TARGET_SITES = ("code", "parrainage")
 MAX_RECOVERY_DISPATCHES = 1
 RECOVERY_DELAY_MINUTES = 10
 SLOTS_PER_DAY = 5
+# Parrainage.co still had 1/5 at 02:07 UTC, but 5/5 at 04:52 UTC.
+# Conservatively start new plans after 06 UTC; existing plans are immutable.
+QUOTA_WINDOW_START_UTC_HOUR = 6
 PARIS = ZoneInfo("Europe/Paris")
 DISPATCH_MARGIN = timedelta(minutes=45)
 SITE_START_MARGIN = timedelta(minutes=30)  # Site step has a 20-minute timeout.
@@ -144,6 +147,7 @@ def slot_can_start(sid: str, now: datetime | None = None) -> bool:
 
 def _bucket_bounds(period_date: date, n: int = SLOTS_PER_DAY) -> list[tuple[datetime, datetime]]:
     start, end = _day_bounds(period_date)
+    start = max(start, datetime.combine(period_date, datetime.min.time(), timezone.utc).replace(hour=QUOTA_WINDOW_START_UTC_HOUR))
     total = (end - start) / n
     return [(start + total * i, start + total * (i + 1)) for i in range(n)]
 
@@ -154,9 +158,8 @@ def generate_slots(
     now: datetime,
     rng: random.Random | None = None,
 ) -> list[dict[str, Any]]:
-    """One randomized time per bucket, buckets spanning the Paris day
-    split into SLOTS_PER_DAY equal windows -- guarantees a reasonable
-    spread (no two slots can land in the same ~4.8h window) while the
+    """One planned time per bucket, spanning the confirmed quota-safe daytime window
+    split into SLOTS_PER_DAY equal windows within the Paris calendar day. The
     offset within each window is genuinely random, so the exact times
     vary day to day rather than forming a fixed pattern.
     """

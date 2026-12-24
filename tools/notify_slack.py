@@ -642,6 +642,12 @@ def build_payload(events: list[dict], channel: str) -> dict | None:
         level, event = raw.get("level", ""), raw.get("event", "")
         if not should_notify(event, level):
             continue
+        # An ambiguous scheduled Parrainage.co receipt belongs in the daily
+        # summary and workflow artifact, not a notification every slot.
+        if (event == "post_verify_failure" and raw.get("platform") == "parrainage-co"
+            and raw.get("action") == "scheduled_bump" and raw.get("result") == "BUMP_UNCONFIRMED"
+            and raw.get("block_reason") == "bump_result_unknown"):
+            continue
         # A prefill failed closed and the normal bump continued; no user action
         # is required. Keep this in the workflow audit, not daily Slack noise.
         if (event == "workflow_error"
