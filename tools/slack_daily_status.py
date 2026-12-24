@@ -308,7 +308,7 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
     if health == "paused":
         lines.append("\u23f8\ufe0f *Super-Parrain* : en pause")
     elif health == "auth_blocked":
-        lines.append("\u26a0\ufe0f *Super-Parrain* : connexion bloqu\u00e9e")
+        lines.append("\u26a0\ufe0f *Super-Parrain* : connexion bloqu\u00e9e \u00b7 aucune remont\u00e9e au dernier essai")
     elif health == "late":
         lines.append("\u26a0\ufe0f *Super-Parrain* : en retard")
     elif health == "eligible":
