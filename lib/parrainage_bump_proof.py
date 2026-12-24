@@ -11,14 +11,26 @@ import asyncio
 from collections.abc import Awaitable, Callable
 
 _QUOTA = re.compile(
-    r"(?<![\d/])(\d+)\s*/\s*5\s+(?:boost(?:s|\(s\))?\s+)?restant(?:e)?(?:s|\(s\))?\s+aujourd['’]\s*hui",
+    r"(?<![\d/])(\d+)\s*/\s*5\s+(?:boost(?:s|\(s\))?\s+)?restant(?:e)?(?:s|\(s\))?\s+aujourd['’ʼ]\s*hui",
     re.IGNORECASE,
 )
 
 
+_GLOBAL_CONTROL = re.compile(r"remonter\s+toutes\s+mes\s+annonces\s*", re.I)
+
 def parse_remaining(text: str) -> int | None:
     normalized = (text or "").replace("\u200b", "").replace("\ufeff", "")
-    values = {int(value) for value in _QUOTA.findall(normalized)}
+    controls = list(_GLOBAL_CONTROL.finditer(normalized))
+    # The real global control is immediately followed by the remaining quota.
+    # Ignore flash/banner counters elsewhere, not the per-offer used counter.
+    # Multiple conflicting global controls are unsafe, never guess.
+    if controls:
+        matches = [_QUOTA.match(normalized, m.end()) for m in controls]
+        if any(m is None for m in matches):
+            return None
+        values = {int(m.group(1)) for m in matches}
+    else:
+        values = {int(value) for value in _QUOTA.findall(normalized)}
     if len(values) != 1:
         return None
     value = next(iter(values))

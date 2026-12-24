@@ -64,15 +64,16 @@ def test_reasonable_spread_minimum_gap_guaranteed_by_bucket_margins():
 
 def test_spread_is_not_a_fixed_pattern_average_gap_matches_even_division():
     """Sanity check on the mechanism itself: over many seeds, gaps should
-    average out to roughly 24h/5 (~4.8h) -- confirms the buckets really do
-    span the full day evenly rather than clustering in one region."""
+    average out to roughly the safe quota window divided by five -- the
+    distribution remains spread throughout the available part of the day."""
     all_gaps = []
     for seed in range(50):
         slots = sched.generate_slots(date(2026, 8, 31), now=MIDNIGHT, rng=random.Random(seed))
         times = sorted(datetime.fromisoformat(s["planned_at"]) for s in slots)
         all_gaps.extend((b - a).total_seconds() / 3600.0 for a, b in zip(times, times[1:]))
     avg_gap = sum(all_gaps) / len(all_gaps)
-    assert 4.0 <= avg_gap <= 5.6, avg_gap
+    expected = (sched._day_bounds(date(2026, 8, 31))[1] - MIDNIGHT.replace(hour=sched.QUOTA_WINDOW_START_UTC_HOUR)).total_seconds() / (3600 * sched.SLOTS_PER_DAY)
+    assert expected - 0.6 <= avg_gap <= expected + 0.6, avg_gap
 
 
 def test_slots_differ_between_two_simulated_periods():

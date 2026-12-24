@@ -170,7 +170,7 @@ def build_dashboard_data(*, now: datetime, schedule: dict[str, Any], ledger: dic
     now = now.astimezone(timezone.utc)
     period = str(schedule.get("period_date") or "")
     slots = schedule.get("slots") or []
-    current_period = period == now.date().isoformat()
+    current_period = period == now.astimezone(PARIS).date().isoformat()
     schedule_missing = not current_period or not bool(slots)
     skipped_slots = sum(
         1 for slot in slots
@@ -206,6 +206,10 @@ def build_dashboard_data(*, now: datetime, schedule: dict[str, Any], ledger: dic
             "overdue_missing": sum(1 for sid in overdue_slot_ids if site not in (completions.get(sid) or [])),
         }
 
+    # An issued slot without a verified receipt is not a proven failed bump.
+    issued_ids = {f"{period}:{int(s.get('index', 0))}" for s in due_slots if s.get("status") == "dispatched"}
+    retryable = ledger.get("retryable_sites") or {}
+    site_rows["parrainage"]["unconfirmed_due"] = sum(1 for sid in issued_ids if "parrainage" not in (completions.get(sid) or []) and "parrainage" not in (retryable.get(sid) or []))
     next_slot = min((_dt(s.get("planned_at")) for s in future_slots), default=None) if future_slots else None
     actionable = list(candidates or [])
     # Public-source candidates are unconfirmed signals, not operator actions.
@@ -220,7 +224,9 @@ def build_dashboard_data(*, now: datetime, schedule: dict[str, Any], ledger: dic
     super_next = _dt(super_info.get("next_at"))
     super_last = _dt(super_info.get("last_at"))
     super_eligible = bool(super_info.get("eligible"))
-    if super_info.get("auth_block_reason"):
+    if super_info.get("paused"):
+        super_health = "paused"
+    elif super_info.get("auth_block_reason"):
         super_health = "auth_blocked"
         action_required = True
     elif super_eligible and super_next and now - super_next > timedelta(hours=4):
@@ -264,6 +270,11 @@ def _site_line(label: str, row: dict[str, Any], *, missed_day: int = 0) -> str:
     overdue = int(row.get("overdue_missing") or 0)
     if missed_day:
         icon, tail = "⚠️", f" · {missed_day} créneau{'x' if missed_day > 1 else ''} perdu{'s' if missed_day > 1 else ''} (non rattrapé{'s' if missed_day > 1 else ''} en rafale)"
+    elif row.get("unconfirmed_due"):
+        uncertain = int(row["unconfirmed_due"])
+        icon, tail = "⚠️", f" · {uncertain} non confirmé(s) ; pas de relance aveugle"
+        if overdue > uncertain:
+            tail += f" · {overdue-uncertain} en retard"
     elif overdue:
         icon, tail = "⚠️", f" · {overdue} créneau{'x' if overdue > 1 else ''} en retard"
     elif done == due:
@@ -296,7 +307,9 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
     health = str(super_info.get("health") or "")
     last_at = _dt(super_info.get("last_at"))
     next_at = _dt(super_info.get("next_at"))
-    if health == "auth_blocked":
+    if health == "paused":
+        lines.append("⏸️ *Super-Parrain* — remontées automatiques en pause")
+    elif health == "auth_blocked":
         reason = {
             "cloudflare_turnstile_challenge": "Cloudflare",
             "rate_limit": "limitation du site",
@@ -442,6 +455,19 @@ def monitor_health(now: datetime, report: dict[str, Any], batch: dict[str, Any],
     }
 
 
+def fetch_super_paused() -> bool:
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    repo = os.environ.get("GITHUB_REPOSITORY", "rararerezeze-cyber/parrainage-bumper")
+    if not token:
+        return False
+    req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/bump_super_parrain.yml", headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as response:
+            return json.load(response).get("state") == "disabled_manually"
+    except Exception:
+        return False
+
+
 def runtime_data(now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
     schedule = _load_json(SCHEDULE_PATH, {})
@@ -465,6 +491,7 @@ def runtime_data(now: datetime | None = None) -> dict[str, Any]:
         }
     except Exception:
         super_info = {"eligible": False, "next_at": None, "last_at": None, "jitter_minutes": None}
+    super_info["paused"] = fetch_super_paused()
     health = monitor_health(now, monitor, _load_json(MONITOR_BATCH_PATH, {}), fetch_monitor_run())
     return build_dashboard_data(now=now, schedule=schedule, ledger=ledger, candidates=candidates,
                                 super_info=super_info, monitor_info=health)

@@ -397,7 +397,7 @@ def test_closed_then_reopened_super_pending_is_reported(monkeypatch, tmp_path):
 
 def test_unconfirmed_bump_warns_without_claiming_failure_or_suggesting_replay():
     payload = build_payload([{
-        "level": "WARNING", "platform": "parrainage-co",
+        "level": "WARNING", "platform": "code-parrainage",
         "event": "post_verify_failure", "action": "scheduled_bump",
         "result": "BUMP_UNCONFIRMED", "block_reason": "bump_result_unknown",
     }], "C_TEST")

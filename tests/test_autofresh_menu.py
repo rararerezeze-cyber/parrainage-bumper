@@ -392,6 +392,8 @@ def test_bump_status_includes_super_parrain_section(_isolated_bump_schedule, mon
     plus a read-only Super-Parrain 24h+jitter summary, never modifying
     that logic."""
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    # Normal-eligibility fixture must not read the live account blocker.
+    monkeypatch.setattr("lib.super_parrain_schedule.last_auth_blocker", lambda: None)
     text = build_bump_status()
     assert "Super-Parrain" in text
     assert "délai minimum de 24 h atteint" in text
