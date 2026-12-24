@@ -3,7 +3,7 @@
   "decision": {
     "runtime_mode": "NORMAL_BUMP",
     "canary_pending": false,
-    "next_eligible_at": "2026-12-21T08:38:45.714752+00:00",
+    "next_eligible_at": "2026-12-21T07:52:45.714752+00:00",
     "hours_remaining": 0.0,
     "pending_count": 1,
     "pending_programs": [
@@ -11,7 +11,7 @@
     ],
     "activation_canary_owns_save": false,
     "historical_bumper_authorized": true,
-    "jitter_minutes": 46,
+    "jitter_minutes": 0,
     "action": "cycle",
     "reason": "slot_reached_write_verified_precheck_then_bump",
     "skip_bump": false,
@@ -20,9 +20,9 @@
     "run_canary": false,
     "eligible_now": true
   },
-  "recovery_bump_only": false,
+  "recovery_bump_only": true,
   "eligible": true,
-  "next_eligible_at": "2026-12-21T08:38:45.714752+00:00",
+  "next_eligible_at": "2026-12-21T07:52:45.714752+00:00",
   "hours_remaining": 0.0,
   "pre_check": {
     "programs_scanned": 35,
@@ -165,12 +165,20 @@
   "content_plan": {
     "version": 1,
     "source": "precheck",
-    "allowed_programs": [
-      "winamax"
-    ]
+    "allowed_programs": []
   },
   "bumper_returncode": 1,
-  "bumper_stats": {},
+  "bumper_stats": {
+    "auth_block_reason": "cloudflare_turnstile_challenge",
+    "auth_phase": "ouverture connexion",
+    "saves": 0,
+    "bump_attempts": 0,
+    "bump_unconfirmed": 0,
+    "bump_cooldown": 0,
+    "bump_unreadable": 0,
+    "announcement_saves": 0,
+    "announcements_inspected": 0
+  },
   "summary": {
     "PRE_CHECK": "OK",
     "CANARY_PROGRAMS": [
@@ -181,21 +189,23 @@
     "CANARY_POST_MATCH": null,
     "WRITE_STATUS": null,
     "BUMP_CYCLE_24H": "FAIL",
-    "server_actions": "unknown",
-    "historical_bump_saves": null,
-    "historical_bump_attempts": null,
-    "historical_bump_unconfirmed": null,
-    "historical_bump_cooldown": null,
-    "historical_bump_unreadable": null,
+    "server_actions": 0,
+    "historical_bump_saves": 0,
+    "historical_bump_attempts": 0,
+    "historical_bump_unconfirmed": 0,
+    "historical_bump_cooldown": 0,
+    "historical_bump_unreadable": 0,
     "announcement_saves": 0,
     "programs_needing_update": 15,
     "canary_need_update": 1,
     "autofresh_updated": null,
     "autofresh_bump_only": null,
     "canary_skipped": null,
+    "AUTH_BLOCK_REASON": "cloudflare_turnstile_challenge",
+    "AUTH_PHASE": "ouverture connexion",
     "BUMP_RESULT": "FAILED",
     "CONTENT_RESULT": "NO_CONTENT_WRITE"
   },
   "pending_closed": [],
-  "at": "2026-12-24T08:38:35.480176+00:00"
+  "at": "2026-12-24T14:32:15.030698+00:00"
 }
