@@ -344,6 +344,12 @@ def main() -> int:
     # failed content write is NOT a fully healthy cycle, and must not be shown as
     # one (GH run 33098049116 surfaced as a plain green run).
     content_failed = post_match is False
+    auth_block_reason = bumper_stats.get("auth_block_reason")
+    if auth_block_reason in {"cloudflare_turnstile_challenge", "rate_limit"}:
+        report["summary"]["AUTH_BLOCK_REASON"] = auth_block_reason
+        report["summary"]["AUTH_PHASE"] = bumper_stats.get("auth_phase")
+    else:
+        auth_block_reason = None
     report["summary"]["BUMP_RESULT"] = bump_result
     report["summary"]["CONTENT_RESULT"] = (
         "FAILED"
@@ -359,13 +365,15 @@ def main() -> int:
     else:
         _record_cycle_outcome(
             result=(
-                "BUMP_UNVERIFIED" if bump_result == "FAILED"
+                "AUTH_BLOCKED" if auth_block_reason and bump_result == "FAILED"
+                else "BUMP_UNVERIFIED" if bump_result == "FAILED"
                 else "BUMP_SKIPPED" if bump_result == "SKIPPED"
                 else "BUMP_ONLY" if post_match is None else "CONTENT_VERIFIED"
             ),
             post_match=post_match,
             program=(canary_verdict or {}).get("program"),
             saves=str(saves) if saves is not None else None,
+            error=auth_block_reason,
         )
 
     try:

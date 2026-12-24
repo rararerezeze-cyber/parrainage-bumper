@@ -114,7 +114,11 @@ async def verify_login(page, fragment, name):
     log.info(f"  [{name}] Login OK - {url}")
     return True
 
-async def new_context(browser):
+async def new_context(browser, *, standard=False):
+    if standard:
+        # Keep browser-supplied User-Agent/Client Hints consistent with the
+        # actual Chromium version. Do not mask automation or defeat a gate.
+        return await browser.new_context(locale="fr-FR", timezone_id="Europe/Paris")
     ua = random.choice(USER_AGENTS)
     vp = random.choice(VIEWPORTS)
     ctx = await browser.new_context(
@@ -492,13 +496,65 @@ async def run_super(browser):
     cfg = CONFIG["super"]
     name = "super-parrain"
     log.info(f"\n--- super-parrain.com ---")
-    ctx = await new_context(browser)
+    ctx = await new_context(browser, standard=True)
 
     async def _do():
+        from pathlib import Path
+        from urllib.parse import parse_qsl, urlsplit
+        from lib.auth_policy import detect_cloudflare_challenge
+
         page = await ctx.new_page()
+        dashboard_page = None
         phase = "ouverture connexion"
+        auth_block_reason = None
+
+        def mark_challenge(url):
+            nonlocal auth_block_reason
+            if same_origin(url) and any(
+                k.startswith("__cf_chl") for k, _ in parse_qsl(urlsplit(url).query)
+            ):
+                auth_block_reason = "cloudflare_turnstile_challenge"
+
+        def inspect_response(response):
+            nonlocal auth_block_reason
+            if not same_origin(response.url):
+                return
+            mark_challenge(response.url)
+            if response.headers.get("cf-mitigated", "").lower() == "challenge":
+                auth_block_reason = "cloudflare_turnstile_challenge"
+            elif response.status == 429 and auth_block_reason is None:
+                auth_block_reason = "rate_limit"
+
+        def watch(target):
+            def navigation(frame):
+                if frame == target.main_frame:
+                    mark_challenge(frame.url)
+            def response_received(response):
+                try:
+                    if response.request.is_navigation_request() and response.request.frame == target.main_frame:
+                        inspect_response(response)
+                except Exception:
+                    # Navigation may detach a frame. Do not log its URL.
+                    pass
+            target.on("framenavigated", navigation)
+            target.on("response", response_received)
+
+        async def check_gate(target, response=None):
+            nonlocal auth_block_reason
+            if response is not None:
+                # The initial goto response belongs to the top-level page.
+                # No raw URLs, challenge tokens, HTML or credentials are stored.
+                if response.headers.get("cf-mitigated", "").lower() == "challenge":
+                    auth_block_reason = "cloudflare_turnstile_challenge"
+                elif response.status == 429 and auth_block_reason is None:
+                    auth_block_reason = "rate_limit"
+            mark_challenge(target.url)
+            if auth_block_reason is None and await detect_cloudflare_challenge(target):
+                auth_block_reason = "cloudflare_turnstile_challenge"
+            if auth_block_reason:
+                raise NonRetryableError(auth_block_reason)
+
         try:
-            from urllib.parse import urlsplit
 
             origin = urlsplit(cfg["url"])
 
@@ -509,11 +565,13 @@ async def run_super(browser):
             def logged_in_redirect(url):
                 return same_origin(url) and "/login" not in urlsplit(url).path
 
+            watch(page)
             # Background requests on the new site must not block a loaded form
             # or a successful redirect. The authenticated dashboard is the
             # authoritative check, not an idle network or a redirected URL alone.
             log.info("  Super Parrain : ouverture de la page connexion")
             response = await page.goto(f"{cfg['url']}/login", wait_until="domcontentloaded")
+            await check_gate(page, response)
             if response is None or not response.ok or not same_origin(page.url):
                 raise RuntimeError("Page connexion inaccessible ou origine inattendue")
             if "/login" in urlsplit(page.url).path:
@@ -521,13 +579,15 @@ async def run_super(browser):
                 log.info("  Super Parrain : attente du formulaire")
                 await robust_fill(page, 'input[name="_username"], input[type="email"]', cfg["email"])
                 await robust_fill(page, 'input[name="_password"], input[type="password"]', cfg["password"])
-                await human_sleep(1, 2)
+                await check_gate(page)
                 phase = "soumission connexion"
                 log.info("  Super Parrain : soumission unique du formulaire")
-                await human_click(page, page.locator(
-                    'input[type="submit"], button:has-text("Connexion"), button[type="submit"]').first)
+                await page.locator(
+                    'input[type="submit"], button:has-text("Connexion"), button[type="submit"]').first.click(timeout=15000)
                 phase = "redirection connexion"
-                await page.wait_for_url(logged_in_redirect, timeout=15000, wait_until="domcontentloaded")
+                await check_gate(page)
+                await page.wait_for_url(logged_in_redirect, timeout=30000, wait_until="domcontentloaded")
+                await check_gate(page)
             else:
                 log.info("  Super Parrain : session déjà redirigée")
             if not logged_in_redirect(page.url):
@@ -544,7 +604,9 @@ async def run_super(browser):
             phase = "lecture tableau des codes promo"
             log.info("  Super Parrain : lecture du tableau des codes promo")
             dashboard_page = await ctx.new_page()
+            watch(dashboard_page)
             cards = await dashboard_cards(dashboard_page, dashboard)
+            await check_gate(dashboard_page)
             edit_urls = [url for url in cards if is_edit_url(url, cfg["url"])]
             if not edit_urls:
                 raise RuntimeError("Aucun code lisible sur le tableau Super Parrain")
@@ -574,6 +636,7 @@ async def run_super(browser):
 
             bumped = 0
             for i, url in enumerate(edit_urls):
+                edit_page = None
                 try:
                     before = read_card(cards.get(url, []))
                     if before is None:
@@ -584,10 +647,14 @@ async def run_super(browser):
                         cooldown += 1
                         continue
 
-                    response = await page.goto(url, wait_until="domcontentloaded")
+                    # A submitted form can redirect asynchronously even after the
+                    # dashboard confirms the date. Never reuse that page for the
+                    # next code; retain a single session and one sequential edit.
+                    edit_page = await ctx.new_page()
+                    response = await edit_page.goto(url, wait_until="domcontentloaded")
                     if response is None or not response.ok:
                         raise RuntimeError(f"Fiche inaccessible : HTTP {response.status if response else 'inconnu'}")
-                    button = await save_button(page, url)
+                    button = await save_button(edit_page, url)
 
                     info = None
                     # --- Autofresh PRE-CHECK + prefill (optionnel, canary-gated) ---
@@ -598,9 +665,9 @@ async def run_super(browser):
 
                             if program_from_edit_url(url) == "igraal":
                                 from platforms.super_parrain.igraal_cycle import update_announcement
-                                info = await update_announcement(page, url)
+                                info = await update_announcement(edit_page, url)
                             else:
-                                info = await prepare_before_save(page, url)
+                                info = await prepare_before_save(edit_page, url)
                             autofresh_stats["details"].append(info)
                             content_verify = info.get("content_post_verify")
                             if content_verify:
@@ -629,7 +696,7 @@ async def run_super(browser):
                         )
 
                     # Never touch another submit control or replay a potentially sent save.
-                    button = await save_button(page, url)
+                    button = await save_button(edit_page, url)
                     attempted += 1
                     SITE_ACTION_STARTED["super"] = True
 
@@ -692,6 +759,9 @@ async def run_super(browser):
                     unreadable += 1
                     log.warning("  Stop Super Parrain avant de continuer : %s", e)
                     break
+                finally:
+                    if edit_page is not None:
+                        await edit_page.close()
 
             log.info(
                 "  Super Parrain : %s confirmées, %s tentées, %s en délai, %s illisibles",
@@ -706,8 +776,6 @@ async def run_super(browser):
                     f"policy={policy}"
                 )
                 try:
-                    import json
-                    from pathlib import Path
                     out = Path("data/captures/super-parrain-last-cycle.json")
                     out.parent.mkdir(parents=True, exist_ok=True)
                     # Canary verdict
@@ -777,6 +845,34 @@ async def run_super(browser):
                 )
         except Exception as exc:
             log.error("  Super Parrain : échec à l'étape %s (%s)", phase, type(exc).__name__)
+            # Authentication failed before any offer was opened or saved.
+            if phase != "remontées vérifiées":
+                try:
+                    await check_gate(dashboard_page if dashboard_page is not None else page)
+                except NonRetryableError:
+                    pass
+                if auth_block_reason:
+                    report = {
+                        "auth_block_reason": auth_block_reason,
+                        "auth_phase": phase,
+                        "saves": 0, "bump_attempts": 0, "bump_unconfirmed": 0,
+                        "bump_cooldown": 0, "bump_unreadable": 0,
+                        "announcement_saves": 0, "announcements_inspected": 0,
+                    }
+                    out = Path("data/captures/super-parrain-last-cycle.json")
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    _notify(
+                        "HUMAN_REQUIRED", "external_blocker",
+                        platform=name, action="scheduled_bump", result="AUTH_BLOCKED",
+                        block_reason=auth_block_reason, pc_required=True, source="bumper.run_super",
+                    )
+                    raise NonRetryableError(auth_block_reason) from None
+                if phase != "lecture tableau des codes promo":
+                    # Playwright exceptions may echo transient login/challenge tokens.
+                    raise NonRetryableError(
+                        f"Super Parrain : connexion non confirmée ({phase}, {type(exc).__name__})"
+                    ) from None
             raise
         finally:
             await page.close()
@@ -1544,16 +1640,16 @@ async def main():
     log.info("=" * 50)
 
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(
-            headless=True,
-            args=[
-                "--no-sandbox",
-                "--disable-dev-shm-usage",
-                "--lang=fr-FR",
-                "--disable-blink-features=AutomationControlled",
-                "--disable-gpu",
-                "--disable-software-rasterizer",
-            ])
+        browser_args = [
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--lang=fr-FR",
+            "--disable-gpu",
+            "--disable-software-rasterizer",
+        ]
+        if "super" not in to_run:
+            browser_args.append("--disable-blink-features=AutomationControlled")
+        browser = await pw.chromium.launch(headless=True, args=browser_args)
 
         failures = []
         expected_blockers = []

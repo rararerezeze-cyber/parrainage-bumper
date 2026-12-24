@@ -220,7 +220,10 @@ def build_dashboard_data(*, now: datetime, schedule: dict[str, Any], ledger: dic
     super_next = _dt(super_info.get("next_at"))
     super_last = _dt(super_info.get("last_at"))
     super_eligible = bool(super_info.get("eligible"))
-    if super_eligible and super_next and now - super_next > timedelta(hours=4):
+    if super_info.get("auth_block_reason"):
+        super_health = "auth_blocked"
+        action_required = True
+    elif super_eligible and super_next and now - super_next > timedelta(hours=4):
         super_health = "late"
         action_required = True
     elif super_eligible:
@@ -293,7 +296,14 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
     health = str(super_info.get("health") or "")
     last_at = _dt(super_info.get("last_at"))
     next_at = _dt(super_info.get("next_at"))
-    if health == "late":
+    if health == "auth_blocked":
+        reason = {
+            "cloudflare_turnstile_challenge": "Cloudflare",
+            "rate_limit": "limitation du site",
+        }.get(super_info.get("auth_block_reason"), "accès refusé")
+        next_text = f" · prochain essai au plus tôt {_paris_time(next_at)}" if next_at and next_at > now else " · nouvel essai dû"
+        lines.append(f"⚠️ *Super-Parrain* — connexion bloquée ({reason}), aucune remontée lors du dernier essai{next_text}")
+    elif health == "late":
         lines.append(f"⚠️ *Super-Parrain* — éligible depuis {_paris_time(next_at)} ; cycle anormalement en retard")
     elif health == "eligible":
         lines.append(f"🕒 *Super-Parrain* — éligible depuis {_paris_time(next_at)} ; le prochain passage automatique s'en charge")
@@ -439,10 +449,15 @@ def runtime_data(now: datetime | None = None) -> dict[str, Any]:
     monitor = _load_json(MONITOR_PATH, {})
     candidates = filter_actionable_candidates(monitor.get("candidates") or [])
     try:
-        from lib.super_parrain_schedule import current_jitter_minutes, is_eligible, last_super_action_at
+        from lib.super_parrain_schedule import current_jitter_minutes, is_eligible, last_super_action_at, last_auth_blocker
         eligible, next_at, _ = is_eligible(now)
         last_at = last_super_action_at()
+        blocker = last_auth_blocker()
+        if blocker and blocker["retry_at"] > now:
+            eligible = False
+            next_at = max(next_at, blocker["retry_at"])
         super_info = {
+            "auth_block_reason": blocker["reason"] if blocker else None,
             "eligible": eligible,
             "next_at": next_at.isoformat(),
             "last_at": last_at.isoformat() if last_at else None,

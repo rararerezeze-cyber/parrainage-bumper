@@ -512,6 +512,15 @@ def _inspection_blocks(event: dict, text: str) -> list[dict[str, Any]]:
     buttons: list[dict[str, Any]] = []
     if str(event.get("platform") or "") == "referralcode-tv":
         buttons.extend([_rctv_manual_button(), _rctv_done_button(event)])
+    if (
+        str(event.get("platform") or "") == "super-parrain"
+        and str(event.get("event") or "") in {"external_blocker", "human_required"}
+    ):
+        buttons.append(_button(
+            "Ouvrir mes codes", "autofresh_open_super_parrain",
+            url="https://www.super-parrain.com/tableau-de-bord/codes-promo",
+            style="primary",
+        ))
     buttons.extend(_context_buttons(
         event, include_site=str(event.get("event") or "") in {
             "circuit_breaker_open", "external_blocker", "human_required",
@@ -612,6 +621,11 @@ def _event_blocks(event: dict) -> list[dict[str, Any]]:
         )
         return _inspection_blocks(event, text)
 
+    if ev == "external_blocker" and str(event.get("platform") or "") == "super-parrain" and result == "AUTH_BLOCKED":
+        return _inspection_blocks(event,
+            f"⚠️ *Super-Parrain — connexion bloquée* ({_label_reason(event.get('block_reason'))}). "
+            "0 remontée effectuée. Vérifie le tableau de bord dans ton navigateur. "
+            "Aucun nouvel essai automatique avant 24 h.")
     if ev in {"external_blocker", "human_required", "circuit_breaker_open"}:
         return _inspection_blocks(event, _event_line(event))
 

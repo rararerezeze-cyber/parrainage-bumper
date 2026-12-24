@@ -125,4 +125,5 @@ def recovery_authorized(decision, env):
         and decision.get("runtime_mode") == "NORMAL_BUMP"
         and decision.get("historical_bumper_authorized") is True
         and decision.get("canary_pending") is False
+        and decision.get("reason") != "auth_blocker_retry_cooldown"
     )

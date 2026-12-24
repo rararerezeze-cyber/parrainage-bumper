@@ -7,7 +7,6 @@ jamais indefiniment le bump via un pending.
 from __future__ import annotations
 
 import json
-import random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Mapping
@@ -20,7 +19,7 @@ LAST_SUPER_RUN = ROOT / "last_super_run.txt"
 PENDING_PATH = DATA_DIR / "pending_writes.json"
 CYCLE_REPORT = DATA_DIR / "captures" / "super-parrain-last-cycle.json"
 JITTER_PATH = DATA_DIR / "super_parrain_jitter.json"
-JITTER_MAX_MINUTES = 180
+JITTER_MAX_MINUTES = 0  # exact 24h eligibility; no additional daily drift
 
 
 def _parse_dt(raw: str | None) -> datetime | None:
@@ -44,56 +43,13 @@ def last_super_action_at() -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def _load_jitter_state() -> dict[str, Any]:
-    if not JITTER_PATH.exists():
-        return {}
-    try:
-        return json.loads(JITTER_PATH.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-
-
-def _save_jitter_state(data: dict[str, Any]) -> None:
-    JITTER_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = JITTER_PATH.with_suffix(JITTER_PATH.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(JITTER_PATH)
-
-
 def _jitter_for(last: datetime) -> timedelta:
-    """Persistent random 0-3h jitter added on top of the 24h cooldown.
+    """Compatibility shim: daily eligibility is exactly 24h, read-only.
 
-    Rolled once per cycle, keyed to the exact last_super_run.txt timestamp
-    that opened this cycle -- stable across every 2h poll within the same
-    waiting window (no flapping target), and only re-rolled once a new real
-    success (bumper.py's run_super(), tools/run_verified_writers.py, or
-    tools/controlled_write_super_parrain.py -- all three ultimately just
-    advance last_super_run.txt) produces a new `last`. No GitHub Actions
-    sleep of any kind: the existing 2h poll already picks up whatever
-    next_eligible_at() currently returns, exactly like it does for the
-    plain 24h cooldown -- this only adds an extra, persisted-not-recomputed
-    offset on top.
-
-    Deliberately keyed off `last` (read-time, lazy) rather than rolled
-    eagerly inside record_super_action_now(): last_super_run.txt is written
-    from three different call sites (see above) and only one of them
-    (record_super_action_now() itself) is easy to hook centrally -- keying
-    off the value every reader already re-reads anyway covers all three for
-    free and can't silently miss one.
+    The legacy jitter file is retained as historical evidence, not read or
+    rewritten. No extra offset or state mutation is needed for a zero delay.
     """
-    key = last.isoformat()
-    state = _load_jitter_state()
-    if state.get("for_cycle_after") == key and isinstance(state.get("jitter_minutes"), int):
-        return timedelta(minutes=state["jitter_minutes"])
-    minutes = random.randint(0, JITTER_MAX_MINUTES)
-    _save_jitter_state(
-        {
-            "for_cycle_after": key,
-            "jitter_minutes": minutes,
-            "rolled_at": datetime.now(timezone.utc).isoformat(),
-        }
-    )
-    return timedelta(minutes=minutes)
+    return timedelta(0)
 
 
 def current_jitter_minutes() -> int | None:
@@ -480,6 +436,21 @@ def super_parrain_canary_allowed() -> dict[str, Any]:
     }
 
 
+def last_auth_blocker() -> dict[str, Any] | None:
+    """Latest confirmed auth block, independent from the last successful save."""
+    from lib.write_status import get_platform_meta
+    latest = get_platform_meta("super-parrain").get("last_operational_cycle") or {}
+    if latest.get("result") != "AUTH_BLOCKED":
+        return None
+    blocked_at = _parse_dt(latest.get("at"))
+    if blocked_at is None:
+        return None
+    reason = latest.get("error")
+    if reason not in {"cloudflare_turnstile_challenge", "rate_limit"}:
+        reason = "auth_blocked"
+    return {"reason": reason, "at": blocked_at, "retry_at": blocked_at + COOLDOWN}
+
+
 def decide_super_parrain_action() -> dict[str, Any]:
     """Decide l'action du cron *historique* bump_super_parrain.yml.
 
@@ -564,6 +535,28 @@ def decide_super_parrain_action() -> dict[str, Any]:
                 "to lift this gate; the 24h cooldown still applies on top."
             ),
         }
+
+    # A site-imposed auth block is not a successful bump. Never advance
+    # last_super_run for it, nor hammer the login every scheduler wake.
+    blocker = last_auth_blocker()
+    if blocker is not None:
+        now = datetime.now(timezone.utc)
+        retry_at = blocker["retry_at"]
+        if retry_at > now:
+            retry_at = max(retry_at, nxt)
+            return {
+                **base,
+                "action": "wait",
+                "reason": "auth_blocker_retry_cooldown",
+                "auth_block_reason": blocker["reason"],
+                "next_eligible_at": retry_at.isoformat(),
+                "hours_remaining": round((retry_at - now).total_seconds() / 3600, 2),
+                "skip_bump": True,
+                "run_precheck": False,
+                "run_bump": False,
+                "run_canary": False,
+                "eligible_now": False,
+            }
 
     if not eligible:
         return {

@@ -456,11 +456,13 @@ def _build_super_parrain_bump_section() -> str:
         current_jitter_minutes,
         is_eligible,
         last_super_action_at,
+        last_auth_blocker,
     )
 
     last_at = last_super_action_at()
     eligible, next_at, _hours_remaining = is_eligible()
     jitter = current_jitter_minutes()
+    blocker = last_auth_blocker()
 
     lines = ["*Super-Parrain*"]
     lines.append(
@@ -473,11 +475,17 @@ def _build_super_parrain_bump_section() -> str:
         if jitter is not None
         else "• décalage aléatoire : pas encore défini"
     )
-    lines.append(
-        "• prochaine éligibilité : maintenant"
-        if eligible
-        else f"• prochaine éligibilité : {_format_paris_time(next_at.isoformat())} (heure de Paris)"
-    )
+    if blocker:
+        reason = {"cloudflare_turnstile_challenge": "Cloudflare", "rate_limit": "limitation du site"}.get(blocker["reason"], "accès refusé")
+        retry_at = max(next_at, blocker["retry_at"])
+        lines.append(f"• dernier essai : connexion bloquée ({reason}), 0 remontée")
+        lines.append(f"• prochain essai au plus tôt : {_format_paris_time(retry_at.isoformat())} (heure de Paris)")
+    else:
+        lines.append(
+            "• prochaine éligibilité : maintenant"
+            if eligible
+            else f"• prochaine éligibilité : {_format_paris_time(next_at.isoformat())} (heure de Paris)"
+        )
     return "\n".join(lines)
 
 

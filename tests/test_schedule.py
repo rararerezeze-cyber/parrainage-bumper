@@ -217,7 +217,7 @@ def test_no_historical_save_until_slot_after_gate(tmp_path, monkeypatch):
     assert d2["activation_canary_owns_save"] is True
 
 
-# --- persistent 0-3h jitter on top of the 24h cooldown ---------------------
+# --- exact 24h cooldown, no extra delay ------------------------------------
 
 
 def test_first_ever_run_has_no_jitter(tmp_path, monkeypatch):
@@ -266,27 +266,24 @@ def test_jitter_is_stable_across_repeated_polls_same_cycle(tmp_path, monkeypatch
     assert current_jitter_minutes() == current_jitter_minutes()
 
 
-def test_jitter_persists_to_disk_for_a_fresh_process(tmp_path, monkeypatch):
-    """Simulates the real GitHub Actions constraint: a fresh checkout must
-    see the SAME jitter a previous run already rolled and committed, not
-    re-roll a new one every poll."""
+def test_zero_delay_is_read_only_across_fresh_processes(tmp_path, monkeypatch):
+    """The historical offset remains unchanged and is no longer consulted."""
     import lib.super_parrain_schedule as sched
 
     last = tmp_path / "last.txt"
     last.write_text("2026-08-12T05:37:10.549152+00:00", encoding="utf-8")
     jitter_path = tmp_path / "jitter.json"
+    old = '{"jitter_minutes":180}'
+    jitter_path.write_text(old, encoding="utf-8")
     monkeypatch.setattr(sched, "LAST_SUPER_RUN", last)
     monkeypatch.setattr(sched, "JITTER_PATH", jitter_path)
 
     first = next_eligible_at()
-    assert jitter_path.exists()
-
-    # "fresh process": re-read from the persisted file only, no in-memory state.
-    second = next_eligible_at()
-    assert second == first
+    assert jitter_path.read_text(encoding="utf-8") == old
+    assert next_eligible_at() == first
 
 
-def test_jitter_rerolls_only_after_a_new_real_cycle(tmp_path, monkeypatch):
+def test_next_eligibility_advances_only_after_a_new_real_cycle(tmp_path, monkeypatch):
     """A genuinely new last_super_run value (a real success) gets its own,
     independently-rolled jitter -- the old cycle's jitter must not leak."""
     import lib.super_parrain_schedule as sched
