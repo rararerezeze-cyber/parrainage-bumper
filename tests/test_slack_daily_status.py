@@ -387,7 +387,9 @@ def test_mobile_summary_is_compact_and_counts_confirmed_out_of_daily_total():
     assert "3/5" in body and "0/5" in body
     assert "3 non confirm\u00e9es" in body
     assert "18:05" in body and "2 restantes" in body
-    assert "Super-Parrain" in body and "en pause" in body
+    assert "Super-Parrain" not in body and "en pause" not in body
+    assert "Super-Parrain" not in payload["text"]
+    assert any(e.get("action_id") == "autofresh_open_super_parrain" for b in payload["blocks"] if b["type"] == "actions" for e in b["elements"])
     assert "5 sources" in body and "1 signalement non confirm\u00e9" in body
     assert "long technical details" not in body
     assert "Turnstile" not in body
