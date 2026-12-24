@@ -143,3 +143,4 @@ def test_old_random_delay_cannot_push_the_daily_cycle_past_24_hours(tmp_path, mo
     assert schedule.next_eligible_at() == due
     assert not schedule.is_eligible(due-timedelta(seconds=1))[0]
     assert schedule.is_eligible(due)[0]
+    assert json.loads(jitter_file.read_text())["jitter_minutes"] == 180

@@ -43,43 +43,13 @@ def last_super_action_at() -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def _load_jitter_state() -> dict[str, Any]:
-    if not JITTER_PATH.exists():
-        return {}
-    try:
-        return json.loads(JITTER_PATH.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-
-
-def _save_jitter_state(data: dict[str, Any]) -> None:
-    JITTER_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = JITTER_PATH.with_suffix(JITTER_PATH.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(JITTER_PATH)
-
-
 def _jitter_for(last: datetime) -> timedelta:
-    """Keep the persisted field compatible, but never postpone daily eligibility.
+    """Compatibility shim: daily eligibility is exactly 24h, read-only.
 
-    Old snapshots may contain a 0–180 minute offset. The operator requires a
-    daily cycle and the site enforces a strict 24-hour minimum per code.
-    Migrate only the obsolete delay to zero; retain the exact real save
-    timestamp and all eligibility/write gates.
+    The legacy jitter file is retained as historical evidence, not read or
+    rewritten. No extra offset or state mutation is needed for a zero delay.
     """
-    key = last.isoformat()
-    state = _load_jitter_state()
-    if state.get("for_cycle_after") == key and state.get("jitter_minutes") == 0:
-        return timedelta(0)
-    minutes = 0
-    _save_jitter_state(
-        {
-            "for_cycle_after": key,
-            "jitter_minutes": minutes,
-            "rolled_at": datetime.now(timezone.utc).isoformat(),
-        }
-    )
-    return timedelta(minutes=minutes)
+    return timedelta(0)
 
 
 def current_jitter_minutes() -> int | None:
