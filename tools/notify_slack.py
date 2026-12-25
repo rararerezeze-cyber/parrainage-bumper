@@ -239,7 +239,25 @@ def _accept_command(event: dict) -> str | None:
     return command if _safe_command_text(command) else None
 
 
-def _monitor_event_text(event: dict, *, rich: bool) -> str:
+def _monitor_reviewable(event: dict) -> bool:
+    from lib.monitor.evidence import evidence_reviewable
+    try:
+        count = int(event.get("evidence_count") or 0)
+    except (TypeError, ValueError):
+        count = 0
+    return evidence_reviewable(
+        field=str(event.get("field") or ""),
+        observed=None if event.get("new_value") is None else str(event.get("new_value")),
+        excerpt=event.get("source_excerpt"),
+        source_url=str(event.get("source_url") or "").strip(),
+        observations=count,
+        source_class=str(event.get("source_class") or ""),
+        confidence=str(event.get("confidence") or ""),
+        parser_tests_passed=event.get("parser_tests_passed") is True,
+    )
+
+
+def _monitor_event_text(event: dict, *, rich: bool, proven: bool) -> str:
     program = _program_label(event.get("program")) or "Offre"
     field = _field_label(event.get("field"))
     old = _format_value(event.get("old_value"))
@@ -248,44 +266,45 @@ def _monitor_event_text(event: dict, *, rich: bool) -> str:
     impact = event.get("impact_count")
     source_url = str(event.get("source_url") or "").strip()
     excerpt = str(event.get("source_excerpt") or "").strip()
-    observed_at = str(event.get("observed_at") or "").strip()
+    status = "changement public à vérifier" if proven else "changement non confirmé"
 
     if not rich:
         return (
-            f"🔎 {program} — signal public à vérifier : {field} {old} → {new}. "
-            "Aucune modification n'a été faite. "
-            "Vérifier la source officielle dans Slack avant de décider."
+            f"🔎 {program} — {status} : {field} {old} → {new}. "
+            "Aucune modification n'a été faite."
         )
 
+    # Keep one small card: the source button already supplies the HTTPS link,
+    # and the full observation and timestamp remain in the audit artifact.
+    from html import escape
     lines = [
-        f"🔎 *{program} — signal public à vérifier*",
-        f"*{field}* : `{old}` → `{new}`",
+        f"🔎 *{escape(program, quote=False)} — {status}*",
+        f"{escape(field.capitalize(), quote=False)} : {escape(old, quote=False)} → {escape(new, quote=False)}",
     ]
-    proof = []
-    try:
-        if evidence is not None and int(evidence) > 0:
-            proof.append(f"détecté {int(evidence)} fois de suite")
-    except (TypeError, ValueError):
-        pass
+    context = []
     try:
         if impact is not None and int(impact) > 0:
             n = int(impact)
-            proof.append(f"{n} annonce{'s' if n != 1 else ''} potentiellement concernée{'s' if n != 1 else ''}")
+            context.append(f"{n} annonce{'s' if n != 1 else ''} potentiellement concernée{'s' if n != 1 else ''}")
     except (TypeError, ValueError):
         pass
-    if source_url.startswith(("https://", "http://")):
-        proof.append(f"<{source_url}|ouvrir la source suivie>")
-    if proof:
-        lines.append(" · ".join(proof))
-    if excerpt and excerpt != "[REDACTED]":
-        lines.append("*Extrait relevé sur la page source :*")
-        lines.append(f"> {excerpt[:190]}")
+    if proven:
+        try:
+            if evidence is not None and int(evidence) > 0:
+                context.append(f"détecté {int(evidence)} fois de suite")
+        except (TypeError, ValueError):
+            pass
+    if source_url.startswith("http://"):
+        context.append(f"<{source_url}|source suivie>")
+    if context:
+        lines.append(" · ".join(context))
+    if proven:
+        lines.append(f"> {escape(excerpt[:190], quote=False)}")
+        lines.append("Source publique ; aucune annonce modifiée.")
+    elif not excerpt or excerpt == "[REDACTED]":
+        lines.append("⚠️ Aucun extrait probant. Aucune annonce modifiée.")
     else:
-        lines.append("_Aucun extrait probant enregistré : changement non confirmé._")
-    if observed_at:
-        lines.append(f"_Observation : {observed_at[:19].replace('T', ' ')} UTC._")
-    lines.append("_Comparaison avec la valeur enregistrée dans AutoFresh, pas avec tes annonces en ligne._")
-    lines.append("_Aucune annonce n'a été modifiée._")
+        lines.append("⚠️ Preuve insuffisante. Aucune annonce modifiée.")
     return "\n".join(lines)
 
 
@@ -299,7 +318,7 @@ def _event_line(event: dict) -> str:
     program = _program_label(event.get("program"))
 
     if ev == "monitor_real_safe_diff":
-        return _monitor_event_text(event, rich=False)
+        return _monitor_event_text(event, rich=False, proven=_monitor_reviewable(event))
 
     if ev == "workflow_error" and action == "missed_slot_catchup":
         return (
@@ -396,21 +415,7 @@ def _monitor_blocks(event: dict) -> list[dict[str, Any]]:
     """Only actionable, traceable signals; no irrelevant divergences command."""
     elements: list[dict[str, Any]] = []
     source_url = str(event.get("source_url") or "").strip()
-    from lib.monitor.evidence import evidence_reviewable
-    try:
-        count = int(event.get("evidence_count") or 0)
-    except (TypeError, ValueError):
-        count = 0
-    proven = evidence_reviewable(
-        field=str(event.get("field") or ""),
-        observed=None if event.get("new_value") is None else str(event.get("new_value")),
-        excerpt=event.get("source_excerpt"),
-        source_url=source_url,
-        observations=count,
-        source_class=str(event.get("source_class") or ""),
-        confidence=str(event.get("confidence") or ""),
-        parser_tests_passed=event.get("parser_tests_passed") is True,
-    )
+    proven = _monitor_reviewable(event)
 
     command = _accept_command(event)
     if command and proven:
@@ -447,13 +452,7 @@ def _monitor_blocks(event: dict) -> list[dict[str, Any]]:
     if source_url.startswith("https://"):
         elements.append(_button("Vérifier la source", "autofresh_verify_source", url=source_url))
 
-    detail = _monitor_event_text(event, rich=True)
-    detail += (
-        "\n_Source : observation automatique, pas preuve qu'une de tes annonces a changé."
-        " Vérifie les conditions officielles avant d'accepter._"
-    )
-    if not proven:
-        detail += "\n_Preuve insuffisante : aucune acceptation possible sans extrait et source vérifiés._"
+    detail = _monitor_event_text(event, rich=True, proven=proven)
     blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": detail[:_MAX_BLOCK_TEXT]}}]
     if elements:
         blocks.append({"type": "actions", "elements": elements[:5]})
@@ -680,12 +679,13 @@ def build_payload(events: list[dict], channel: str) -> dict | None:
     if len(lines) > 40:
         text += f"\n+{len(lines) - 40} événement(s) dans l'archive du workflow."
 
-    blocks: list[dict[str, Any]] = [
-        {
+    blocks: list[dict[str, Any]] = []
+    # A single offer already has a title; keep the umbrella header for groups.
+    if len(safe_events) != 1 or safe_events[0]["event"] != "monitor_real_safe_diff":
+        blocks.append({
             "type": "header",
             "text": {"type": "plain_text", "text": "AutoFresh — notifications"},
-        }
-    ]
+        })
     for event in safe_events[:_MAX_RICH_EVENTS]:
         blocks.extend(_event_blocks(event))
         if len(blocks) >= 46:

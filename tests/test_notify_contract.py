@@ -280,7 +280,7 @@ def test_notification_outbox_is_gitignored():
     assert "data/notifications/" in gitignore
 
 
-def test_unconfirmed_monitor_signal_is_quiet_for_seven_days_but_proof_upgrade_is_new():
+def test_unchanged_unconfirmed_monitor_signal_stays_quiet_but_proof_upgrade_is_new():
     from datetime import datetime, timedelta, timezone
     from lib import notify
     now = datetime.now(timezone.utc)
@@ -290,11 +290,36 @@ def test_unconfirmed_monitor_signal_is_quiet_for_seven_days_but_proof_upgrade_is
     )
     notify._save_dedup({notify.dedup_key(unconfirmed): (now - timedelta(days=1)).isoformat()})
     assert notify.is_duplicate(unconfirmed, now=now)
-    assert not notify.is_duplicate(unconfirmed, now=now + timedelta(days=7))
+    assert notify.is_duplicate(unconfirmed, now=now + timedelta(days=7))
+    assert notify.is_duplicate({**unconfirmed, "evidence_count": 500}, now=now + timedelta(days=90))
     upgraded = {**unconfirmed, "source_url": "https://example.com/referral",
                 "source_excerpt": "Le filleul reçoit 10 € de bonus de parrainage.",
                 "source_class": "VERIFIED_OFFICIAL", "confidence": "HIGH",
                 "parser_tests_passed": True}
     assert notify.dedup_key(upgraded) != notify.dedup_key(unconfirmed)
-    assert not notify.is_duplicate(upgraded, now=now)
-    assert not notify.is_duplicate({**unconfirmed, "new_value": "20 €"}, now=now)
+    assert not notify.is_duplicate(upgraded, now=now + timedelta(days=90))
+    assert not notify.is_duplicate({**unconfirmed, "new_value": "20 €"}, now=now + timedelta(days=90))
+
+
+def test_monitor_outbox_emits_first_signal_and_later_evidence_but_not_unchanged_weekly_reminder(monkeypatch):
+    from tools.notify_slack import build_payload
+    now = datetime.now(timezone.utc)
+    monkeypatch.setattr(notify, "_now", lambda: now)
+    fields = dict(program="winamax", field="reward_type", new_value="cash+freebet",
+                  source_url="https://www.winamax.fr/parrainage", source_class="VERIFIED_OFFICIAL",
+                  confidence="HIGH", parser_tests_passed=True, evidence_count=56)
+    first = notify.emit("WARNING", notify.EVENT_MONITOR_REAL_SAFE_DIFF, **fields)
+    assert first is not None
+    assert notify.DEDUP_PATH.exists()
+    monkeypatch.setattr(notify, "_now", lambda: now + timedelta(days=14))
+    assert notify.emit("WARNING", notify.EVENT_MONITOR_REAL_SAFE_DIFF,
+                       **{**fields, "evidence_count": 70}) is None
+    upgraded = notify.emit("WARNING", notify.EVENT_MONITOR_REAL_SAFE_DIFF,
+                           **{**fields, "evidence_count": 70, "source_excerpt": "Bonus de parrainage : cash+freebet."})
+    assert upgraded is not None
+    assert len(_records()) == 2
+    payload = build_payload([upgraded], "C_TEST")
+    assert "changement public à vérifier" in payload["text"]
+    action_ids = {action["action_id"] for block in payload["blocks"] if block["type"] == "actions"
+                  for action in block["elements"]}
+    assert "autofresh_apply_candidate" in action_ids
