@@ -2,16 +2,17 @@ name: AutoFresh daily Slack status
 
 on:
   schedule:
-    # After the last planned cycle and the site's 20-minute execution window.
-    # Europe/Paris keeps the local time aligned across daylight-saving changes.
-    - cron: "52 23 * * *"
+    # Queue early, then wait for the real end-of-day window.
+    - cron: "43 23 * * *"
       timezone: "Europe/Paris"
+  workflow_run:
+    # Independent wake-up from the existing scheduler (Cloudflare dispatch :50).
+    # Only the trusted main-branch scheduler can wake the read-only report.
+    workflows: ["Bump scheduler (randomized daily slots)"]
+    branches: [main]
+    types: [completed]
   workflow_dispatch:
   # No push trigger: changing the dashboard must not send a midday report.
-
-concurrency:
-  group: autofresh-daily-slack-status
-  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -19,11 +20,19 @@ permissions:
 
 jobs:
   status:
+    # Only the possible Paris 23:50 UTC offsets need a fallback runner.
+    # Other scheduler events skip the job; the local time guard selects the season.
+    if: github.event_name != 'workflow_run' || contains(github.event.workflow_run.created_at, 'T21:50:') || contains(github.event.workflow_run.created_at, 'T22:50:')
+    concurrency:
+      group: autofresh-daily-slack-status
+      cancel-in-progress: false
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          ref: main
+          persist-credentials: false
       - name: Restore notification dedup state
         uses: actions/cache/restore@v4
         continue-on-error: true
@@ -36,8 +45,48 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Wait for final Paris reporting window
+        id: window
+        run: python -m tools.wait_slack_report
 
+      # Read the newest ledger only after the final cycle has finished.
+      - uses: actions/checkout@v4
+        if: steps.window.outputs.eligible == 'true'
+        with:
+          ref: main
+          persist-credentials: false
+          clean: false
+      - name: Check existing daily send reservation
+        if: steps.window.outputs.eligible == 'true'
+        id: reserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PERIOD: ${{ steps.window.outputs.period }}
+        run: |
+          set -euo pipefail
+          [[ "$PERIOD" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+          name="autofresh-daily-send-$PERIOD"
+          count="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name="$name" --jq '.total_count')"
+          [[ "$count" =~ ^[0-9]+$ ]]
+          if [[ "$count" == 0 ]]; then
+            printf '%s\n' "$GITHUB_RUN_ID" > "$RUNNER_TEMP/autofresh-daily-reservation.txt"
+            echo 'send=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'send=false' >> "$GITHUB_OUTPUT"
+            echo 'Daily attempt already reserved; no duplicate send.'
+          fi
+      # Reservation precedes the single Slack request; serialized jobs must
+      # never replay a potentially delivered report after a timeout/crash.
+      - name: Reserve this Paris day before sending
+        if: steps.reserve.outputs.send == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: autofresh-daily-send-${{ steps.window.outputs.period }}
+          path: ${{ runner.temp }}/autofresh-daily-reservation.txt
+          retention-days: 14
+          if-no-files-found: error
       - name: Build and send read-only Slack dashboard
+        if: steps.reserve.outputs.send == 'true'
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           AUTOFRESH_SLACK_CHANNEL: ${{ vars.AUTOFRESH_SLACK_CHANNEL }}
@@ -45,7 +94,7 @@ jobs:
         run: python tools/slack_daily_status.py
 
       - name: Save notification dedup state
-        if: always()
+        if: always() && hashFiles('data/notifications/dedup.json') != ''
         uses: actions/cache/save@v4
         continue-on-error: true
         with:

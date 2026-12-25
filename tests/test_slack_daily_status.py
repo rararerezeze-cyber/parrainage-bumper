@@ -555,3 +555,39 @@ def test_daily_dry_run_never_overwrites_capture_or_delivers(monkeypatch, tmp_pat
     monkeypatch.setattr(daily, "deliver", lambda *a: pytest.fail("dry-run send"))
     assert daily.main(["--dry-run"]) == 0
     assert capture.read_text() == "unchanged"
+
+
+# Wake earlier than the delivery time; do not capture stale ledger data or
+# send after midnight even if the scheduler or runner is delayed.
+@pytest.mark.parametrize("stamp,expected", [
+    ("2026-12-25T22:43:00+00:00", 540),
+    ("2026-07-25T21:50:00+00:00", 120),
+    ("2026-12-25T22:52:00+00:00", 0),
+    ("2026-12-25T22:59:29+00:00", 0),
+    ("2026-12-25T22:59:30+00:00", None),
+    ("2026-12-25T23:00:00+00:00", None),
+    ("2026-12-25T21:50:00+00:00", None),
+])
+def test_report_wait_bounds(stamp, expected):
+    from tools.wait_slack_report import seconds_until_window
+    assert seconds_until_window(datetime.fromisoformat(stamp)) == expected
+
+
+def test_report_wait_rechecks_deadline_after_sleep():
+    from tools.wait_slack_report import wait_for_window
+    t0 = datetime.fromisoformat("2026-12-25T22:43:00+00:00")
+    t1 = datetime.fromisoformat("2026-12-25T23:00:00+00:00")
+    times = iter([t0, t1])
+    waits = []
+    assert wait_for_window(lambda: next(times), waits.append) is None
+    assert waits == [540]
+
+
+def test_report_wait_returns_the_paris_period_only_inside_delivery_window():
+    from tools.wait_slack_report import wait_for_window
+    t0 = datetime.fromisoformat("2026-07-25T21:43:00+00:00")
+    t1 = datetime.fromisoformat("2026-07-25T21:52:00+00:00")
+    times = iter([t0, t1])
+    waits = []
+    assert wait_for_window(lambda: next(times), waits.append) == "2026-07-25"
+    assert waits == [540]
