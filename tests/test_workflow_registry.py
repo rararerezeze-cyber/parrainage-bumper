@@ -251,7 +251,9 @@ def test_scheduler_watchdog_is_fallback_only():
 
 def test_daily_slack_status_is_read_only_and_has_no_platform_credentials():
     raw = (WORKFLOW_DIR / "autofresh_daily_status.yml").read_text(encoding="utf-8")
-    assert 'cron: "45 18 * * *"' in raw
+    assert 'cron: "52 23 * * *"' in raw
+    assert 'timezone: "Europe/Paris"' in raw
+    assert "  push:" not in raw
     assert "tools/slack_daily_status.py" in raw
     for forbidden in (
         "SUPER_PARRAIN_PASSWORD",
