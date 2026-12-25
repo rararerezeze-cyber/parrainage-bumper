@@ -287,7 +287,6 @@ def _site_line(label: str, row: dict[str, Any], total: int, *, missed_day: int =
 def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
     now = _dt(data.get("generated_at")) or datetime.now(timezone.utc)
     sites = data.get("sites") or {}
-    candidates = data.get("candidates") or []
     super_info = data.get("super") or {}
     if data.get("schedule_missing") or not data.get("total_slots"):
         lines = ["\u26a0\ufe0f *Remont\u00e9es* : planning du jour absent"]
@@ -322,22 +321,8 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
 
     monitor_info = data.get("monitor") or {}
     monitor_healthy = monitor_info.get("health") == "healthy"
-    monitor_partial = monitor_info.get("health") == "partial"
-    notes = []
-    errors = int(monitor_info.get("source_errors") or 0)
-    failed = int(monitor_info.get("failed_writes") or 0)
-    if errors:
-        notes.append(f"{errors} source{'s' if errors != 1 else ''} non v\u00e9rifi\u00e9e{'s' if errors != 1 else ''}")
-    if failed:
-        notes.append(f"{failed} mise{'s' if failed != 1 else ''} \u00e0 jour en \u00e9chec")
-    if not monitor_healthy and not monitor_partial and not (errors or failed):
-        notes.append("suivi incomplet")
-    if candidates:
-        count = len(candidates)
-        notes.append(f"{count} signalement{'s' if count != 1 else ''} non confirm\u00e9{'s' if count != 1 else ''}")
-    if notes:
-        lines.append("\U0001f50e *Offres* : " + " \u00b7 ".join(notes))
-
+    # Offer-monitor observations remain in the capture and separate alerts.
+    # The daily report is reserved for bump status.
     details = monitor_info.get("run_url")
     context = f"Mis \u00e0 jour {_paris_time(now)} (Paris)"
     if details and not monitor_healthy:
