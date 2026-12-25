@@ -469,7 +469,8 @@ def runtime_data(now: datetime | None = None) -> dict[str, Any]:
                                 super_info=super_info, monitor_info=health)
 
 
-def deliver(payload: dict[str, Any], token: str) -> bool:
+def deliver(payload: dict[str, Any], token: str) -> str:
+    """One attempt only; distinguish explicit acknowledgement from ambiguity."""
     req = urllib.request.Request(
         "https://slack.com/api/chat.postMessage",
         data=json.dumps(payload).encode("utf-8"),
@@ -478,29 +479,52 @@ def deliver(payload: dict[str, Any], token: str) -> bool:
     )
     try:
         with urllib.request.urlopen(req, timeout=15) as response:
-            raw = response.read().decode("utf-8", errors="replace")
             try:
-                body = json.loads(raw)
+                body = json.loads(response.read().decode("utf-8", errors="replace"))
             except json.JSONDecodeError:
-                print("::error::Slack chat.postMessage returned invalid JSON")
-                return False
-            if body.get("ok") is True:
-                return True
-            error = str(body.get("error") or "unknown_error")
-            details = (body.get("response_metadata") or {}).get("messages") or []
-            suffix = f" details={details}" if details else ""
-            print(f"::error::Slack chat.postMessage failed: {error}{suffix}")
-            return False
+                print("::error::Slack chat.postMessage returned invalid JSON; delivery unconfirmed")
+                return "unconfirmed"
+            if isinstance(body, dict) and body.get("ok") is True:
+                return "confirmed"
+            if isinstance(body, dict) and body.get("ok") is False:
+                print("::error::Slack chat.postMessage explicitly rejected the request")
+                return "rejected"
+            print("::error::Slack chat.postMessage returned no explicit acknowledgement")
+            return "unconfirmed"
     except urllib.error.HTTPError as exc:
-        try:
-            body = exc.read().decode("utf-8", errors="replace")[:1200]
-        except Exception:
-            body = ""
-        print(f"::error::Slack chat.postMessage HTTP {exc.code}: {body}")
-        return False
+        # Without a valid Slack acknowledgement, do not infer whether a write happened.
+        print(f"::error::Slack chat.postMessage HTTP {exc.code}; delivery unconfirmed")
+        return "unconfirmed"
     except Exception as exc:
-        print(f"::error::Slack chat.postMessage transport error: {type(exc).__name__}: {exc}")
-        return False
+        print(f"::error::Slack chat.postMessage transport error: {type(exc).__name__}; delivery unconfirmed")
+        return "unconfirmed"
+
+
+def record_delivery(status: str, started_at: datetime, observed_at: datetime,
+                    *, data: dict[str, Any] | None = None,
+                    payload: dict[str, Any] | None = None) -> None:
+    """Update this run's existing capture, not a cross-run delivery lock.
+
+    GitHub Actions archives it even on a failed job. A cancelled runner may
+    not upload any artifact: in that case delivery remains unknown.
+    """
+    capture = {
+        "delivery": {
+            "status": status,
+            "period_date": started_at.astimezone(PARIS).date().isoformat(),
+            "started_at": started_at.isoformat(),
+            "observed_at": observed_at.isoformat(),
+        },
+    }
+    if data is not None:
+        capture["data"] = data
+    if payload is not None:
+        capture["payload"] = payload
+    CAPTURE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temporary = CAPTURE_PATH.with_suffix(".tmp")
+    temporary.write_text(json.dumps(capture, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(CAPTURE_PATH)
+    print("slack_daily_status_outcome=" + status)
 
 
 def daily_send_window(now: datetime) -> bool:
@@ -517,27 +541,38 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     now = datetime.now(timezone.utc)
     if not args.dry_run and not daily_send_window(now):
+        record_delivery("skipped_outside_window", now, now)
         print("Daily Slack status skipped outside the end-of-day Paris window.")
         return 0
-    data = runtime_data(now)
-    channel = os.environ.get("AUTOFRESH_SLACK_CHANNEL", "").strip() or "DRY_RUN"
-    payload = build_payload(data, channel)
+    try:
+        data = runtime_data(now)
+        channel = os.environ.get("AUTOFRESH_SLACK_CHANNEL", "").strip() or "DRY_RUN"
+        payload = build_payload(data, channel)
+    except Exception:
+        if not args.dry_run:
+            record_delivery("preparation_failed", now, datetime.now(timezone.utc))
+        raise
     if args.dry_run:
         # A dry run must not overwrite the daily capture or modify the repo.
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
-    CAPTURE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CAPTURE_PATH.write_text(json.dumps({"data": data, "payload": payload}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     token = os.environ.get("SLACK_BOT_TOKEN", "").strip()
     real_channel = os.environ.get("AUTOFRESH_SLACK_CHANNEL", "").strip()
     if not token or not real_channel:
+        record_delivery("configuration_missing", now, datetime.now(timezone.utc), data=data, payload=payload)
         print("::error::Slack daily status configuration missing")
         return 1
     send_at = datetime.now(timezone.utc)
     if not daily_send_window(send_at) or send_at.astimezone(PARIS).date() != now.astimezone(PARIS).date():
+        record_delivery("skipped_window_closed", now, send_at, data=data, payload=payload)
         print("Daily Slack status skipped: Paris delivery window closed during preparation.")
         return 0
-    ok = deliver(payload, token)
+    # Persist a conservative receipt before the one network request. Never
+    # retry an ambiguous result, and never infer delivery from a green run.
+    record_delivery("attempt_unconfirmed", now, send_at, data=data, payload=payload)
+    outcome = deliver(payload, token)
+    record_delivery(outcome, now, datetime.now(timezone.utc), data=data, payload=payload)
+    ok = outcome == "confirmed"
     print("slack_daily_status_delivered=" + str(ok).lower())
     return 0 if ok else 1
 
