@@ -158,7 +158,7 @@
     "autofresh_daily_status.yml": {
       "class": "PRODUCTION_SCHEDULED",
       "platform": null,
-      "note": "Read-only end-of-day Slack dashboard at 23:52 Europe/Paris. Skips delayed executions outside the local delivery window and does not publish on pushes. Summarizes the day's recorded bump outcomes, monitor candidates, and account shortcuts. No platform credential, browser, writer or CAPTCHA handling."
+      "note": "Read-only end-of-day Slack dashboard at 23:52 Europe/Paris. Queues at 23:43 and has a trusted scheduler completion fallback at 23:50; both serialize and reserve a single attempt per Paris day. Skips delayed executions outside the local delivery window and does not publish on pushes. Summarizes the day's recorded bump outcomes, monitor candidates, and account shortcuts. No platform credential, browser, writer or CAPTCHA handling."
     },
     "audit_1parrainage_edit_inventory.yml": {
       "class": "DIAGNOSTIC_AVAILABLE",

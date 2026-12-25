@@ -251,7 +251,7 @@ def test_scheduler_watchdog_is_fallback_only():
 
 def test_daily_slack_status_is_read_only_and_has_no_platform_credentials():
     raw = (WORKFLOW_DIR / "autofresh_daily_status.yml").read_text(encoding="utf-8")
-    assert 'cron: "52 23 * * *"' in raw
+    assert 'cron: "43 23 * * *"' in raw
     assert 'timezone: "Europe/Paris"' in raw
     assert "  push:" not in raw
     assert "tools/slack_daily_status.py" in raw
@@ -266,3 +266,23 @@ def test_daily_slack_status_is_read_only_and_has_no_platform_credentials():
         "git push",
     ):
         assert forbidden not in raw, forbidden
+
+
+
+def test_daily_slack_primary_and_fallback_serialize_and_reserve_before_send():
+    workflow = yaml.safe_load((WORKFLOW_DIR / 'autofresh_daily_status.yml').read_text(encoding='utf-8'))
+    triggers = workflow.get(True) or workflow.get('on')
+    assert triggers['workflow_run'] == {'workflows': ['Bump scheduler (randomized daily slots)'], 'branches': ['main'], 'types': ['completed']}
+    job = workflow['jobs']['status']
+    assert job['concurrency']['cancel-in-progress'] is False
+    assert 'T21:50:' in job['if'] and 'T22:50:' in job['if']
+    steps = job['steps']
+    wait = next(i for i,s in enumerate(steps) if s.get('id') == 'window')
+    reserve = next(i for i,s in enumerate(steps) if s.get('id') == 'reserve')
+    lock = next(i for i,s in enumerate(steps) if s.get('name') == 'Reserve this Paris day before sending')
+    send = next(i for i,s in enumerate(steps) if s.get('name') == 'Build and send read-only Slack dashboard')
+    assert wait < reserve < lock < send
+    assert steps[wait+1]['with']['ref'] == 'main'
+    assert steps[lock]['with']['if-no-files-found'] == 'error'
+    assert steps[send]['if'] == steps[lock]['if'] == "steps.reserve.outputs.send == 'true'"
+    assert workflow['permissions'] == {'contents': 'read', 'actions': 'read'}
