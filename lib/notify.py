@@ -254,7 +254,7 @@ def _save_dedup(state: dict[str, str]) -> None:
 
 
 def is_duplicate(record: dict[str, Any], *, now: datetime | None = None) -> bool:
-    """True when an identical event was already emitted inside its TTL."""
+    """True for repeated unsupported signals or identical events inside their TTL."""
     now = now or _now()
     key = dedup_key(record)
     last = _load_dedup().get(key)
@@ -266,9 +266,13 @@ def is_duplicate(record: dict[str, Any], *, now: datetime | None = None) -> bool
         return False
     if previous.tzinfo is None:
         previous = previous.replace(tzinfo=timezone.utc)
-    ttl = dedup_ttl_seconds(record.get("event", ""))
     if record.get("event") == EVENT_MONITOR_REAL_SAFE_DIFF and not _monitor_evidence_ready(record):
-        ttl = 7 * 86400
+        # An unchanged unsupported candidate is not actionable merely because it
+        # was observed again. Keep it quiet as long as dedup state survives.
+        # This is not a rejection: a new value or a meaningful proof upgrade
+        # has a distinct key, and cache loss still fails open.
+        return True
+    ttl = dedup_ttl_seconds(record.get("event", ""))
     return (now - previous).total_seconds() < ttl
 
 

@@ -132,7 +132,8 @@ def test_monitor_change_notification_is_click_first_and_shows_business_delta():
     assert "6 annonces potentiellement concernées" in dumped
     assert "https://fr.igraal.com/parrainage" in dumped
     assert "Le filleul reçoit 3 €" in dumped
-    assert "Observation : 2026-10-15 13:00:00 UTC" in dumped
+    assert "Source publique ; aucune annonce modifiée." in dumped
+    assert "Observation :" not in dumped
 
     actions = _actions(payload)
     ids = {a.get("action_id") for a in actions}
@@ -286,8 +287,9 @@ def test_unproven_change_shows_evidence_gap_but_never_accepts():
     assert "autofresh_reject_candidate" in ids
     assert "autofresh_verify_source" in ids
     text = str(payload["blocks"])
-    assert "Preuve insuffisante" in text
+    assert "changement non confirmé" in text
     assert "Aucun extrait probant" in text
+    assert "Aucune annonce modifiée" in text
 
 
 def test_unverified_source_never_shows_accept_even_with_an_excerpt():
@@ -405,3 +407,34 @@ def test_unconfirmed_bump_warns_without_claiming_failure_or_suggesting_replay():
     assert "remontée non confirmée" in payload["text"]
     assert "peut-être été consommé" in payload["text"]
     assert "avant toute relance" in payload["text"]
+
+
+def test_winamax_no_evidence_alert_is_short_and_does_not_duplicate_source_link():
+    payload = build_payload([{
+        "level": "WARNING", "program": "winamax",
+        "event": "monitor_real_safe_diff", "field": "reward_type",
+        "old_value": None, "new_value": "cash+freebet",
+        "source_url": "https://www.winamax.fr/parrainage",
+        "observed_at": "2026-12-25T15:43:15+00:00",
+        "evidence_count": 56, "impact_count": 4,
+        "source_class": "VERIFIED_OFFICIAL", "confidence": "HIGH",
+        "parser_tests_passed": True,
+    }], "C_TEST")
+    assert payload is not None
+    sections = [block["text"]["text"] for block in payload["blocks"] if block["type"] == "section"]
+    assert len(sections) == 1
+    assert len(sections[0].splitlines()) == 4
+    assert len(sections[0]) <= 220
+    assert "changement non confirmé" in sections[0]
+    assert "non défini → cash+freebet" in sections[0]
+    assert "4 annonces potentiellement concernées" in sections[0]
+    assert "Aucun extrait probant" in sections[0]
+    assert "Aucune annonce modifiée" in sections[0]
+    assert "56" not in sections[0] and "UTC" not in sections[0]
+    assert "https://" not in sections[0]
+    assert {b["action_id"] for b in _actions(payload)} == {
+        "autofresh_reject_candidate", "autofresh_verify_source",
+    }
+    assert not any(block["type"] == "header" for block in payload["blocks"])
+    assert payload["unfurl_links"] is False and payload["unfurl_media"] is False
+    assert "non confirmé" in payload["text"]
