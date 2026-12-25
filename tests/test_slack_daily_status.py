@@ -396,3 +396,61 @@ def test_mobile_summary_is_compact_and_counts_confirmed_out_of_daily_total():
     assert "pas de relance" not in body
     assert "3/5" in payload["text"]
     assert "\n" in payload["text"] and r"\n" not in payload["text"]
+
+# The daily report is allowed only after the scheduled site-access window.
+# Dry runs remain available for daytime diagnostics.
+@pytest.mark.parametrize("stamp", [
+    "2026-12-25T23:15:00+00:00",  # 00:15 Paris, next date
+    "2026-12-25T17:45:00+00:00",  # daytime
+    "2026-07-25T21:51:59+00:00",  # 23:51:59 summer
+])
+def test_daily_main_never_posts_outside_end_of_day(monkeypatch, stamp):
+    from tools import slack_daily_status as daily
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.fromisoformat(stamp).astimezone(tz)
+    monkeypatch.setattr(daily, "datetime", Clock)
+    monkeypatch.setattr(daily, "runtime_data", lambda *a, **k: pytest.fail("read outside end-of-day window"))
+    assert daily.main([]) == 0
+
+
+@pytest.mark.parametrize("stamp", [
+    "2026-12-25T22:52:00+00:00",  # winter
+    "2026-07-25T21:52:00+00:00",  # summer
+])
+def test_daily_main_sends_in_paris_window(monkeypatch, tmp_path, stamp):
+    from tools import slack_daily_status as daily
+    now = datetime.fromisoformat(stamp)
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+    monkeypatch.setattr(daily, "datetime", Clock)
+    monkeypatch.setattr(daily, "CAPTURE_PATH", tmp_path / "capture.json")
+    monkeypatch.setenv("SLACK_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("AUTOFRESH_SLACK_CHANNEL", "C_TEST")
+    monkeypatch.setattr(daily, "runtime_data", lambda *a, **k: {"generated_at": now.isoformat(), "super": {"health": "paused"}})
+    sent = []
+    monkeypatch.setattr(daily, "deliver", lambda payload, token: sent.append(payload) or True)
+    assert daily.main([]) == 0
+    assert len(sent) == 1
+    assert "AutoFresh" in sent[0]["text"]
+
+
+def test_daily_main_does_not_send_if_midnight_passed_during_build(monkeypatch, tmp_path):
+    from tools import slack_daily_status as daily
+    initial = datetime.fromisoformat("2026-12-25T22:58:00+00:00")
+    after = datetime.fromisoformat("2026-12-25T23:00:00+00:00")
+    moments = iter([initial, after, after])
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return next(moments, after).astimezone(tz)
+    monkeypatch.setattr(daily, "datetime", Clock)
+    monkeypatch.setattr(daily, "CAPTURE_PATH", tmp_path / "capture.json")
+    monkeypatch.setenv("SLACK_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("AUTOFRESH_SLACK_CHANNEL", "C_TEST")
+    monkeypatch.setattr(daily, "runtime_data", lambda *a, **k: {"generated_at": initial.isoformat()})
+    monkeypatch.setattr(daily, "deliver", lambda *a: pytest.fail("sent after Paris midnight"))
+    assert daily.main([]) == 0
