@@ -138,7 +138,8 @@ def test_daily_payload_is_click_first_and_has_referralcode_shortcut():
     assert len([b for b in payload["blocks"] if b.get("type") == "actions"]) == 2
     assert not any(a["text"]["text"].startswith("Voir iGraal") for a in actions)
     assert not any(a["text"]["text"].startswith("Voir TotalEnergies") for a in actions)
-    assert "signalements non confirmé" in dumped
+    assert "signalements non confirmé" not in dumped
+    assert len(data["candidates"]) == 2
     assert "iGraal — gain filleul" not in dumped
     assert "TotalEnergies — gain filleul" not in dumped
 
@@ -166,7 +167,8 @@ def test_unconfirmed_public_offer_does_not_create_urgent_button():
     dumped = json.dumps(payload, ensure_ascii=False)
     assert "NRJ Mobile — gain filleul" not in dumped
     assert "Voir NRJ Mobile" not in dumped
-    assert "signalement non confirmé" in dumped
+    assert "signalement non confirmé" not in dumped
+    assert len(data["candidates"]) == 1
     assert "en retard" not in dumped
 
 
@@ -210,7 +212,8 @@ def test_failed_writers_and_failed_workflow_never_show_stale_no_changes():
     run["conclusion"] = "failure"
     health = monitor_health(now, report, batch, run)
     text = json.dumps(build_payload({"monitor": health}, "C_TEST"), ensure_ascii=False)
-    assert "6 mises à jour en échec" in text
+    assert "6 mises à jour en échec" not in text
+    assert health["failed_writes"] == 6
     assert "aucun changement confirmé en attente" not in text
     assert "Rien d'urgent" not in text
 
@@ -299,7 +302,8 @@ def test_antibot_sources_are_visible_as_partial_not_actionable_emergency():
     )
     assert data["action_required"] is False
     text = json.dumps(build_payload(data, "C_TEST"), ensure_ascii=False)
-    assert "4 sources non vérifiées" in text
+    assert "4 sources non vérifiées" not in text
+    assert health["source_errors"] == 4
     assert "anti-bot 403" not in text
     assert "Vérifier le suivi AutoFresh" not in text
 
@@ -390,7 +394,10 @@ def test_mobile_summary_is_compact_and_counts_confirmed_out_of_daily_total():
     assert "Super-Parrain" not in body and "en pause" not in body
     assert "Super-Parrain" not in payload["text"]
     assert any(e.get("action_id") == "autofresh_open_super_parrain" for b in payload["blocks"] if b["type"] == "actions" for e in b["elements"])
-    assert "5 sources" in body and "1 signalement non confirm\u00e9" in body
+    assert "*Offres*" not in body and "*Offres*" not in payload["text"]
+    assert "5 sources" not in body and "1 signalement non confirm\u00e9" not in body
+    assert data["monitor"]["source_errors"] == 5 and len(data["candidates"]) == 1
+    assert len(body.splitlines()) == 3
     assert "long technical details" not in body
     assert "Turnstile" not in body
     assert "pas de relance" not in body
