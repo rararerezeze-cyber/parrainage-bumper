@@ -518,11 +518,23 @@ def deliver(payload: dict[str, Any], token: str) -> bool:
         return False
 
 
+def daily_send_window(now: datetime) -> bool:
+    """Site access closes at 23:30 Paris; allow its 20-minute timeout and settlement.
+    Refuse late cron jobs, including those delayed across local midnight.
+    """
+    local = now.astimezone(PARIS)
+    return local.hour == 23 and local.minute >= 52 and (local.minute < 59 or local.second < 30)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AutoFresh daily Slack dashboard")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    data = runtime_data()
+    now = datetime.now(timezone.utc)
+    if not args.dry_run and not daily_send_window(now):
+        print("Daily Slack status skipped outside the end-of-day Paris window.")
+        return 0
+    data = runtime_data(now)
     channel = os.environ.get("AUTOFRESH_SLACK_CHANNEL", "").strip() or "DRY_RUN"
     payload = build_payload(data, channel)
     if args.dry_run:
@@ -536,6 +548,10 @@ def main(argv: list[str] | None = None) -> int:
     if not token or not real_channel:
         print("::error::Slack daily status configuration missing")
         return 1
+    send_at = datetime.now(timezone.utc)
+    if not daily_send_window(send_at) or send_at.astimezone(PARIS).date() != now.astimezone(PARIS).date():
+        print("Daily Slack status skipped: Paris delivery window closed during preparation.")
+        return 0
     ok = deliver(payload, token)
     print("slack_daily_status_delivered=" + str(ok).lower())
     return 0 if ok else 1
