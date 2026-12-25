@@ -411,7 +411,7 @@ def test_mobile_summary_is_compact_and_counts_confirmed_out_of_daily_total():
     "2026-12-25T17:45:00+00:00",  # daytime
     "2026-07-25T21:51:59+00:00",  # 23:51:59 summer
 ])
-def test_daily_main_never_posts_outside_end_of_day(monkeypatch, stamp):
+def test_daily_main_never_posts_outside_end_of_day(monkeypatch, tmp_path, stamp):
     from tools import slack_daily_status as daily
     class Clock(datetime):
         @classmethod
@@ -419,7 +419,11 @@ def test_daily_main_never_posts_outside_end_of_day(monkeypatch, stamp):
             return datetime.fromisoformat(stamp).astimezone(tz)
     monkeypatch.setattr(daily, "datetime", Clock)
     monkeypatch.setattr(daily, "runtime_data", lambda *a, **k: pytest.fail("read outside end-of-day window"))
+    monkeypatch.setattr(daily, "CAPTURE_PATH", tmp_path / "capture.json")
     assert daily.main([]) == 0
+    receipt = json.loads(daily.CAPTURE_PATH.read_text())["delivery"]
+    assert receipt["status"] == "skipped_outside_window"
+    assert receipt["period_date"] == datetime.fromisoformat(stamp).astimezone(daily.PARIS).date().isoformat()
 
 
 @pytest.mark.parametrize("stamp", [
@@ -439,10 +443,13 @@ def test_daily_main_sends_in_paris_window(monkeypatch, tmp_path, stamp):
     monkeypatch.setenv("AUTOFRESH_SLACK_CHANNEL", "C_TEST")
     monkeypatch.setattr(daily, "runtime_data", lambda *a, **k: {"generated_at": now.isoformat(), "super": {"health": "paused"}})
     sent = []
-    monkeypatch.setattr(daily, "deliver", lambda payload, token: sent.append(payload) or True)
+    monkeypatch.setattr(daily, "deliver", lambda payload, token: sent.append(payload) or "confirmed")
     assert daily.main([]) == 0
     assert len(sent) == 1
     assert "AutoFresh" in sent[0]["text"]
+    capture = json.loads(daily.CAPTURE_PATH.read_text())
+    assert capture["delivery"]["status"] == "confirmed"
+    assert capture["payload"] == sent[0]
 
 
 def test_daily_main_does_not_send_if_midnight_passed_during_build(monkeypatch, tmp_path):
@@ -461,3 +468,90 @@ def test_daily_main_does_not_send_if_midnight_passed_during_build(monkeypatch, t
     monkeypatch.setattr(daily, "runtime_data", lambda *a, **k: {"generated_at": initial.isoformat()})
     monkeypatch.setattr(daily, "deliver", lambda *a: pytest.fail("sent after Paris midnight"))
     assert daily.main([]) == 0
+    assert json.loads(daily.CAPTURE_PATH.read_text())["delivery"]["status"] == "skipped_window_closed"
+
+
+@pytest.mark.parametrize("outcome", ["rejected", "unconfirmed"])
+def test_failed_daily_delivery_is_not_reported_confirmed(monkeypatch, tmp_path, outcome):
+    from tools import slack_daily_status as daily
+    now = datetime.fromisoformat("2026-12-25T22:52:00+00:00")
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+    monkeypatch.setattr(daily, "datetime", Clock)
+    monkeypatch.setattr(daily, "CAPTURE_PATH", tmp_path / "capture.json")
+    monkeypatch.setenv("SLACK_BOT_TOKEN", "test-token")
+    monkeypatch.setenv("AUTOFRESH_SLACK_CHANNEL", "C_TEST")
+    monkeypatch.setattr(daily, "runtime_data", lambda *a, **k: {"generated_at": now.isoformat()})
+    calls = []
+    def deliver(payload, token):
+        calls.append(payload)
+        # A crash during the request cannot leave a confirmed receipt.
+        assert json.loads(daily.CAPTURE_PATH.read_text())["delivery"]["status"] == "attempt_unconfirmed"
+        return outcome
+    monkeypatch.setattr(daily, "deliver", deliver)
+    assert daily.main([]) == 1
+    assert len(calls) == 1
+    assert json.loads(daily.CAPTURE_PATH.read_text())["delivery"]["status"] == outcome
+
+
+@pytest.mark.parametrize("body,outcome", [
+    (b'{"ok":true}', "confirmed"),
+    (b'{"ok":false,"error":"not_in_channel"}', "rejected"),
+    (b'invalid', "unconfirmed"),
+    (b'{}', "unconfirmed"),
+    (b'[]', "unconfirmed"),
+])
+def test_daily_transport_classifies_slack_ack(monkeypatch, body, outcome):
+    from tools import slack_daily_status as daily
+    from io import BytesIO
+    monkeypatch.setattr(daily.urllib.request, "urlopen", lambda *a, **k: BytesIO(body))
+    assert daily.deliver({"channel": "synthetic"}, "test-token") == outcome
+
+
+def test_daily_transport_uncertain_does_not_retry(monkeypatch):
+    from tools import slack_daily_status as daily
+    calls = []
+    def fail(*args, **kwargs):
+        calls.append(1)
+        raise TimeoutError("synthetic transport timeout")
+    monkeypatch.setattr(daily.urllib.request, "urlopen", fail)
+    assert daily.deliver({"channel":"synthetic"}, "test-token") == "unconfirmed"
+    assert calls == [1]
+
+
+@pytest.mark.parametrize("failure", ["configuration_missing", "preparation_failed"])
+def test_daily_pre_send_failures_have_receipts(monkeypatch, tmp_path, failure):
+    from tools import slack_daily_status as daily
+    now = datetime.fromisoformat("2026-12-25T22:52:00+00:00")
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+    monkeypatch.setattr(daily, "datetime", Clock)
+    monkeypatch.setattr(daily, "CAPTURE_PATH", tmp_path / "capture.json")
+    monkeypatch.delenv("SLACK_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("AUTOFRESH_SLACK_CHANNEL", raising=False)
+    monkeypatch.setattr(daily, "deliver", lambda *a: pytest.fail("unexpected send"))
+    if failure == "preparation_failed":
+        def fail(*args):
+            raise RuntimeError("synthetic preparation failure")
+        monkeypatch.setattr(daily, "runtime_data", fail)
+        with pytest.raises(RuntimeError, match="synthetic preparation failure"):
+            daily.main([])
+    else:
+        monkeypatch.setattr(daily, "runtime_data", lambda *a: {"generated_at": now.isoformat()})
+        assert daily.main([]) == 1
+    assert json.loads(daily.CAPTURE_PATH.read_text())["delivery"]["status"] == failure
+
+
+def test_daily_dry_run_never_overwrites_capture_or_delivers(monkeypatch, tmp_path):
+    from tools import slack_daily_status as daily
+    capture = tmp_path / "capture.json"
+    capture.write_text("unchanged")
+    monkeypatch.setattr(daily, "CAPTURE_PATH", capture)
+    monkeypatch.setattr(daily, "runtime_data", lambda *a: {})
+    monkeypatch.setattr(daily, "deliver", lambda *a: pytest.fail("dry-run send"))
+    assert daily.main(["--dry-run"]) == 0
+    assert capture.read_text() == "unchanged"
