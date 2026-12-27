@@ -42,6 +42,8 @@ def quota_diagnostics(text: str) -> dict:
     text = text or ""
     return {
         "numeric_candidates": sorted({int(x) for x in re.findall(r"(?<![\d/])(\d{1,2})\s*/\s*5(?!\d)", text)}),
+        # Reporting only: explicitly labelled values, not the action guard.
+        "explicit_remaining_candidates": sorted({int(x) for x in _QUOTA.findall(text)}),
         "has_remaining_label": bool(re.search(r"restant", text, re.I)),
         "has_boost_control": "remonter toutes mes annonces" in text.casefold(),
     }
