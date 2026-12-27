@@ -388,7 +388,7 @@ def test_mobile_summary_is_compact_and_counts_confirmed_out_of_daily_total():
     payload = build_payload(data, "C_TEST")
     body = "\n".join(b["text"]["text"] for b in payload["blocks"] if b["type"] == "section")
     assert len(body) < 340
-    assert "3/5" in body and "0/5" in body
+    assert "3/5" in body and "0/5" not in body and "quota non vérifié" in body
     assert "3 non confirm\u00e9es" in body
     assert "18:05" in body and "2 restantes" in body
     assert "Super-Parrain" not in body and "en pause" not in body

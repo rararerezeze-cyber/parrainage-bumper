@@ -76,4 +76,4 @@ def test_quota_variants_and_private_diagnostics():
     assert parse_remaining("3/5 restant(s) aujourd'hui") == 3
     assert parse_remaining("3/5") is None
     d = quota_diagnostics("private offer title; 3/5 boosts")
-    assert d == {"numeric_candidates": [3], "has_remaining_label": False, "has_boost_control": False}
+    assert d == {"numeric_candidates": [3], "explicit_remaining_candidates": [], "has_remaining_label": False, "has_boost_control": False}

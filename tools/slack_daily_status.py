@@ -284,6 +284,27 @@ def _site_line(label: str, row: dict[str, Any], total: int, *, missed_day: int =
     return f"{icon} *{label}* : {done}/{total} confirm\u00e9es" + (" \u00b7 " + " \u00b7 ".join(notes) if notes else "")
 
 
+
+def _parrainage_line(row: dict[str, Any], total: int, *, missed_day: int = 0) -> str:
+    quota = row.get("quota") or {}
+    used = quota.get("used")
+    done = int(row.get("done_due") or 0)
+    due = int(row.get("due") or 0)
+    uncertain = int(row.get("unconfirmed_due") or 0)
+    final = quota.get("final") is True
+    if type(used) is int and 0 <= used <= 5 and (used or final):
+        icon = "✅" if used == 5 else ("🕒" if due < total else "⚠️")
+        prefix = "" if final else "≥"
+        suffix = "" if final else " · dernier non vérifié"
+        return f"{icon} *Parrainage.co* : {prefix}{used}/5 quota utilisé{suffix}"
+    if done or not due:
+        return _site_line("Parrainage.co", row, total, missed_day=missed_day)
+    tail = f" · {uncertain} non confirmée{'s' if uncertain != 1 else ''}" if uncertain else ""
+    if missed_day:
+        tail += f" · {missed_day} créneau{'x' if missed_day > 1 else ''} perdu{'s' if missed_day > 1 else ''}"
+    return "⚠️ *Parrainage.co* : quota non vérifié" + tail
+
+
 def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
     now = _dt(data.get("generated_at")) or datetime.now(timezone.utc)
     sites = data.get("sites") or {}
@@ -295,7 +316,7 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
         total = int(data["total_slots"])
         lines = [
             _site_line("Code-Parrainage", sites.get("code") or {}, total, missed_day=missed),
-            _site_line("Parrainage.co", sites.get("parrainage") or {}, total, missed_day=missed),
+            _parrainage_line(sites.get("parrainage") or {}, total, missed_day=missed),
         ]
     next_slot = _dt(data.get("next_slot"))
     future = int(data.get("future_slots") or 0)
@@ -465,8 +486,17 @@ def runtime_data(now: datetime | None = None) -> dict[str, Any]:
         super_info = {"eligible": False, "next_at": None, "last_at": None, "jitter_minutes": None}
     super_info["paused"] = fetch_super_paused()
     health = monitor_health(now, monitor, _load_json(MONITOR_BATCH_PATH, {}), fetch_monitor_run())
-    return build_dashboard_data(now=now, schedule=schedule, ledger=ledger, candidates=candidates,
+    data = build_dashboard_data(now=now, schedule=schedule, ledger=ledger, candidates=candidates,
                                 super_info=super_info, monitor_info=health)
+    if data["current_period"]:
+        expected = {int(s["index"]) for s in schedule.get("slots", [])
+                    if s.get("status") == "dispatched" and _dt(s.get("planned_at"))
+                    and _dt(s["planned_at"]) <= now}
+        if expected and os.environ.get("GITHUB_TOKEN"):
+            from tools.parrainage_quota_report import fetch_quota_report
+            repo = os.environ.get("GITHUB_REPOSITORY", "rararerezeze-cyber/parrainage-bumper")
+            data["sites"]["parrainage"]["quota"] = fetch_quota_report(repo, data["period"], expected)
+    return data
 
 
 def deliver(payload: dict[str, Any], token: str) -> str:
