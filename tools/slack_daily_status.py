@@ -305,6 +305,30 @@ def _parrainage_line(row: dict[str, Any], total: int, *, missed_day: int = 0) ->
     return "⚠️ *Parrainage.co* : quota non vérifié" + tail
 
 
+def dashboard_action_blocks() -> list[dict[str, Any]]:
+    blocks = []
+    # Keep two compact rows. Code-Parrainage is a direct account shortcut,
+    # placed alongside ReferralCode.tv to avoid an extra row.
+    blocks.append(
+        {
+            "type": "actions",
+            "block_id": "autofresh_daily_main",
+            "elements": [
+                _command_button("Remontées", "Autofresh bump", "bump"),
+                _rctv_button(),
+                command_button("Commandes", "Autofresh menu", origin="daily", suffix="menu"),
+                _account_button("code_parrainage", "Code parrainage", "https://code-parrainage.net/login"),
+            ],
+        }
+    )
+    blocks.append({
+        "type": "actions",
+        "block_id": "autofresh_daily_accounts",
+        "elements": [_account_button(slug, name, url) for slug, name, url in ACCOUNT_SHORTCUTS],
+    })
+    return blocks
+
+
 def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
     now = _dt(data.get("generated_at")) or datetime.now(timezone.utc)
     sites = data.get("sites") or {}
@@ -355,25 +379,7 @@ def build_payload(data: dict[str, Any], channel: str) -> dict[str, Any]:
         {"type": "context", "elements": [{"type": "mrkdwn", "text": context}]},
     ]
 
-    # Keep two compact rows. Code-Parrainage is a direct account shortcut,
-    # placed alongside ReferralCode.tv to avoid an extra row.
-    blocks.append(
-        {
-            "type": "actions",
-            "block_id": "autofresh_daily_main",
-            "elements": [
-                _command_button("Remontées", "Autofresh bump", "bump"),
-                _rctv_button(),
-                command_button("Commandes", "Autofresh menu", origin="daily", suffix="menu"),
-                _account_button("code_parrainage", "Code parrainage", "https://code-parrainage.net/login"),
-            ],
-        }
-    )
-    blocks.append({
-        "type": "actions",
-        "block_id": "autofresh_daily_accounts",
-        "elements": [_account_button(slug, name, url) for slug, name, url in ACCOUNT_SHORTCUTS],
-    })
+    blocks.extend(dashboard_action_blocks())
     # Public-offer signals are available through separate notifications only.
     # Never add a program-specific "Voir ..." button to this daily dashboard.
 
@@ -568,6 +574,7 @@ def daily_send_window(now: datetime) -> bool:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="AutoFresh daily Slack dashboard")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--archive-only", action="store_true", help="Archive the full daily evidence without posting to Slack")
     args = parser.parse_args(argv)
     now = datetime.now(timezone.utc)
     if not args.dry_run and not daily_send_window(now):
@@ -585,6 +592,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         # A dry run must not overwrite the daily capture or modify the repo.
         print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    if args.archive_only:
+        record_delivery("archived_only", now, datetime.now(timezone.utc), data=data, payload=payload)
+        print("Daily AutoFresh evidence archived; pinned controls remain unchanged.")
         return 0
     token = os.environ.get("SLACK_BOT_TOKEN", "").strip()
     real_channel = os.environ.get("AUTOFRESH_SLACK_CHANNEL", "").strip()

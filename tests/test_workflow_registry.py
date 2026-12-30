@@ -280,9 +280,20 @@ def test_daily_slack_primary_and_fallback_serialize_and_reserve_before_send():
     wait = next(i for i,s in enumerate(steps) if s.get('id') == 'window')
     reserve = next(i for i,s in enumerate(steps) if s.get('id') == 'reserve')
     lock = next(i for i,s in enumerate(steps) if s.get('name') == 'Reserve this Paris day before sending')
-    send = next(i for i,s in enumerate(steps) if s.get('name') == 'Build and send read-only Slack dashboard')
+    send = next(i for i,s in enumerate(steps) if s.get('name') == 'Archive read-only daily status')
     assert wait < reserve < lock < send
     assert steps[wait+1]['with']['ref'] == 'main'
     assert steps[lock]['with']['if-no-files-found'] == 'error'
     assert steps[send]['if'] == steps[lock]['if'] == "steps.reserve.outputs.send == 'true'"
     assert workflow['permissions'] == {'contents': 'read', 'actions': 'read'}
+
+
+def test_pinned_controls_are_manual_only_and_daily_status_has_no_slack_secret():
+    panel = yaml.safe_load((WORKFLOW_DIR / 'autofresh_slack_control_panel.yml').read_text(encoding='utf-8'))
+    triggers = panel.get(True) or panel.get('on')
+    assert set(triggers) == {'workflow_dispatch'}
+    assert panel['jobs']['post']['if'] == "github.ref == 'refs/heads/main'"
+    assert panel['permissions'] == {'contents': 'read'}
+    daily = (WORKFLOW_DIR / 'autofresh_daily_status.yml').read_text(encoding='utf-8')
+    assert 'tools/slack_daily_status.py --archive-only' in daily
+    assert 'SLACK_BOT_TOKEN' not in daily

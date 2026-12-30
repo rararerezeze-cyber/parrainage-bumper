@@ -1,28 +1,30 @@
-name: Publish AutoFresh Slack controls
+name: Refresh pinned AutoFresh Slack controls
 
-# First creation publishes a real interactive command panel immediately.
-# Later updates to arbitrary code do not repost it. Manual dispatch remains
-# available if the operator wants to refresh the panel.
+# One existing message, edited in place only. No push or schedule can post a duplicate.
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/autofresh_slack_control_panel.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: autofresh-pinned-controls
+  cancel-in-progress: false
+
 jobs:
   post:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Publish interactive read-only controls
+      - name: Edit and pin existing interactive controls
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           AUTOFRESH_SLACK_CHANNEL: ${{ vars.AUTOFRESH_SLACK_CHANNEL }}

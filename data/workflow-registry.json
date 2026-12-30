@@ -158,7 +158,7 @@
     "autofresh_daily_status.yml": {
       "class": "PRODUCTION_SCHEDULED",
       "platform": null,
-      "note": "Read-only end-of-day Slack dashboard at 23:52 Europe/Paris. Queues at 23:43 and has a trusted scheduler completion fallback at 23:50; both serialize and reserve a single attempt per Paris day. Skips delayed executions outside the local delivery window and does not publish on pushes. Summarizes the day's recorded bump outcomes, monitor candidates, and account shortcuts. No platform credential, browser, writer or CAPTCHA handling."
+      "note": "Archives read-only end-of-day evidence at 23:52 Europe/Paris, without posting to Slack. Queues at 23:43 and has a trusted scheduler completion fallback at 23:50; both serialize and reserve once per Paris day. Retains the full recorded bump outcomes, monitor candidates, and quota evidence. No Slack token, platform credential, browser, writer or CAPTCHA handling."
     },
     "audit_1parrainage_edit_inventory.yml": {
       "class": "DIAGNOSTIC_AVAILABLE",
@@ -173,7 +173,7 @@
     "autofresh_slack_control_panel.yml": {
       "class": "DEPLOYMENT_AUTOMATION",
       "platform": null,
-      "note": "Publishes read-only interactive Slack buttons on explicit dispatch or own workflow-file change; has no scheduled cycle or notification dedup requirement, and never writes referral listings."
+      "note": "Manual main-branch refresh of the one existing pinned Slack control panel. Only edits that exact message and pins it; no push or schedule, no new message, and never writes referral listings."
     }
   }
 }

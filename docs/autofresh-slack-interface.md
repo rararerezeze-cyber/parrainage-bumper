@@ -159,34 +159,26 @@ clicks the site's boost control and never attempts to solve/bypass Turnstile.
 The operator completes the boost on ReferralCode.tv in their own browser.
 
 
-## Daily operator dashboard and visual closure (2026-09-15)
+## Permanent Slack control panel and daily evidence (2026-12-30)
 
-AutoFresh posts one read-only daily status card at 18:45 UTC
-(20:45 in France during summer time, 19:45 in winter). It summarizes only
-operator-useful state:
+The AutoFresh channel has one pinned, undated control panel. It is the existing
+29 December message, refreshed in place via the manual
+`autofresh_slack_control_panel.yml` workflow on main. The workflow never posts
+a new message or starts a platform action.
 
-- Code-Parrainage and Parrainage.co success against the randomized slots that
-  are already due; future slots are never shown as failures;
-- Super-Parrain's last cycle and next eligibility;
-- a neutral count of unconfirmed public-source signals; never imply a member
-  listing changed and never create offer-specific shortcut buttons (separate
-  notification cards carry actual review details);
-- ReferralCode.tv's human-only shortcut.
+The nine buttons keep their existing behavior: Remontées and Commandes are
+read-only backend queries; Remonter ReferralCode.tv and six account shortcuts
+(Code parrainage, ReferralDrop, 1Parrainage, Super-Parrain, Parrainage.co and
+ReferralCodes) open the existing verified URLs for the operator. They do not
+automatically log in, bypass CAPTCHA, boost listings, persist credentials or
+arm a writer.
 
-The card exposes only the bump status and ReferralCode.tv operational buttons.
-Unconfirmed offer discrepancies remain informational and never trigger "Voir
-[programme]" buttons or an urgent status on their own. It is read-only and
-holds no platform credentials.
-
-Five additional **Ouvrir** URL buttons provide direct browser navigation to
-ReferralDrop (verified personal profile, not a private dashboard), 1Parrainage
-(authenticated member area; site's "Se rappeler de moi" checkbox governs session
-persistence), Super-Parrain (verified own profile /users/adrien-b-8), Parrainage.co (account offers), and
-ReferralCodes (/profile, redirects to login if unauthenticated). The five buttons
-appear in a separate actions block (Slack limit: 5 buttons per actions block).
-They do not log in automatically, bypass CAPTCHA, boost listings, persist
-credentials, dispatch GitHub or start writers. Existing browser sessions may
-make navigation seamless; otherwise the operator authenticates on the site.
+The end-of-day workflow still calculates and archives the exact same daily
+status at 23:52 Europe/Paris (primary and guarded fallback, one reservation per
+day). The GitHub Actions artifact `autofresh-daily-status` includes the full
+data, quota evidence and rendered payload, with receipt status
+`archived_only`; no recurring Slack message is sent. Separate actionable
+offer and automation alerts remain active.
 
 Interactive alerts also close visually:
 

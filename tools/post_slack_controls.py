@@ -1,62 +1,89 @@
-"""Publish an actionable AutoFresh Slack control panel; no site automation."""
+"""Refresh the same pinned AutoFresh controls; never post a new message or bump."""
 from __future__ import annotations
 
+import json
 import os
+import re
 import sys
+import urllib.request
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lib.slack_controls import command_panel, program_command_buttons
-from tools.notify_slack import deliver
+from tools.slack_daily_status import dashboard_action_blocks
+
+MESSAGE_TS = "1798584729.434579"
+EXPECTED_CHANNEL = "C0BTFU4ACGM"
 
 
-def build_panel(channel: str) -> dict:
-    blocks = [
-        {"type": "header", "text": {"type": "plain_text", "text": "AutoFresh — panneau de commandes"}},
-        {"type": "section", "text": {"type": "mrkdwn", "text": (
-            "Toutes les actions ci-dessous correspondent aux commandes `/autofresh …`. "
-            "Les consultations ne modifient aucune annonce. Pour modifier une valeur, "
-            "utilise une commande avec sa nouvelle valeur puis la confirmation d'écriture séparée."
-        )}},
-    ]
-    blocks.extend(command_panel(origin="control-panel", global_actions=True))
-    blocks.append({
-        "type": "section",
-        "text": {"type": "mrkdwn", "text": (
-            "*À propos des alertes récentes*\n"
-            "• Super-Parrain / TotalEnergies : la dernière attente enregistrée "
-            "dans le dépôt est clôturée. Vérifie son état actuel ci-dessous.\n"
-            "• Code-Parrainage : un CAPTCHA a bloqué une tentative. "
-            "Ouvre le site ou consulte les plateformes ; aucun bouton ne contourne le CAPTCHA."
-        )},
-    })
-    blocks.extend(command_panel(program="totalenergies", origin="control-total", global_actions=False))
-    blocks.append({
-        "type": "actions",
-        "elements": [{
-            "type": "button",
-            "action_id": "autofresh_open_code_parrainage",
-            "text": {"type": "plain_text", "text": "Ouvrir Code-Parrainage"},
-            "url": "https://code-parrainage.net/",
-        }],
-    })
+def build_panel(channel: str) -> dict[str, Any]:
     return {
         "channel": channel,
-        "text": "AutoFresh — commandes et diagnostics accessibles par boutons.",
-        "blocks": blocks,
+        "text": "AutoFresh",
+        "blocks": [
+            {"type": "header", "text": {"type": "plain_text", "text": "AutoFresh"}},
+            *dashboard_action_blocks(),
+        ],
         "unfurl_links": False,
         "unfurl_media": False,
     }
 
 
+def slack_api(method: str, payload: dict[str, Any], token: str) -> dict[str, Any] | None:
+    """One bounded API request. Never repeat an ambiguous delivery or log credentials."""
+    if method not in {"chat.update", "pins.add"}:
+        raise ValueError("Unexpected Slack method")
+    request = urllib.request.Request(
+        "https://slack.com/api/" + method,
+        method="POST",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json; charset=utf-8"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.load(response)
+        return result if isinstance(result, dict) else None
+    except Exception as exc:
+        print(f"::warning::{method} response unavailable ({type(exc).__name__})")
+        return None
+
+
+def refresh_panel(channel: str, ts: str, token: str) -> str:
+    if not re.fullmatch(r"\d{10,12}\.\d{6}", ts) or not channel or not token:
+        return "configuration_missing"
+    payload = build_panel(channel)
+    # chat.update retains the original app authorship, timestamp, and button handler.
+    # No links in the fallback text can unfurl; only supported update fields are sent.
+    update = {k: v for k, v in payload.items() if not k.startswith("unfurl_")}
+    update["ts"] = ts
+    response = slack_api("chat.update", update, token)
+    if not response:
+        return "edit_unconfirmed"
+    if response.get("ok") is False:
+        return "edit_rejected"
+    if response.get("ok") is not True or response.get("channel") != channel or response.get("ts") != ts:
+        return "edit_unconfirmed"
+    print("panel_edit=confirmed")
+    result = slack_api("pins.add", {"channel": channel, "timestamp": ts}, token)
+    if not result:
+        return "pin_unconfirmed"
+    if result.get("ok") is True or result.get("error") == "already_pinned":
+        return "pinned"
+    if result.get("error") == "missing_scope":
+        return "pin_missing_scope"
+    return "pin_rejected"
+
+
 def main() -> int:
     channel = os.environ.get("AUTOFRESH_SLACK_CHANNEL", "").strip()
     token = os.environ.get("SLACK_BOT_TOKEN", "").strip()
-    if not channel or not token:
-        print("::error::Missing Slack channel or token. No message sent.")
+    if channel != EXPECTED_CHANNEL:
+        print("::error::AutoFresh channel does not match the authorized panel")
         return 1
-    return 0 if deliver(build_panel(channel), token) else 1
+    outcome = refresh_panel(channel, MESSAGE_TS, token)
+    print("panel_outcome=" + outcome)
+    return 0 if outcome == "pinned" else 1
 
 
 if __name__ == "__main__":
