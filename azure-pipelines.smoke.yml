@@ -1,0 +1,30 @@
+trigger: none
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: autofresh_smoke
+    displayName: Test interne AutoFresh
+    timeoutInMinutes: 10
+    steps:
+      - checkout: self
+        persistCredentials: false
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: '3.11'
+      - script: python -m pip install -r requirements.txt
+        displayName: Installer les dépendances
+      - script: >-
+          python -m pytest -q
+          tests/test_super_auth_blocker.py
+          tests/test_super_login_readiness.py
+          tests/test_bump_autres_schedule.py
+          --junitxml=autofresh-results.xml
+        displayName: Tester la détection et la planification avec des données simulées
+      - task: PublishTestResults@2
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          testResultsFiles: autofresh-results.xml
