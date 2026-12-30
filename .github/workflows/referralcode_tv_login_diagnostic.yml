@@ -36,7 +36,7 @@ jobs:
                   browser = await playwright.chromium.launch()
                   page = await browser.new_page()
                   response = await page.goto(
-                      "https://www.referralcode.tv/my-account/",
+                      "https://www.referralcode.tv/login/",
                       wait_until="commit",
                       timeout=20000,
                   )
