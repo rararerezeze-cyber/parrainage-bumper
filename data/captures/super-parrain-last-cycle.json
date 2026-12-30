@@ -20,7 +20,7 @@
     "run_canary": false,
     "eligible_now": true
   },
-  "recovery_bump_only": true,
+  "recovery_bump_only": false,
   "eligible": true,
   "next_eligible_at": "2026-12-21T07:52:45.714752+00:00",
   "hours_remaining": 0.0,
@@ -165,7 +165,9 @@
   "content_plan": {
     "version": 1,
     "source": "precheck",
-    "allowed_programs": []
+    "allowed_programs": [
+      "winamax"
+    ]
   },
   "bumper_returncode": 1,
   "bumper_stats": {
@@ -207,5 +209,5 @@
     "CONTENT_RESULT": "NO_CONTENT_WRITE"
   },
   "pending_closed": [],
-  "at": "2026-12-24T14:32:15.030698+00:00"
+  "at": "2026-12-30T09:17:50.569654+00:00"
 }
