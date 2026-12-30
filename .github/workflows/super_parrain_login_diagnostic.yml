@@ -1,0 +1,94 @@
+name: Diagnostic connexion Super Parrain
+
+on:
+  push:
+    branches: [diagnostic/super-parrain-login-20261230]
+    paths: [.github/workflows/super_parrain_login_diagnostic.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Tester la détection et observer la page de connexion
+        run: |
+          python - <<'PY'
+          import asyncio
+          import json
+          from urllib.parse import parse_qsl, urlsplit
+
+          from playwright.async_api import async_playwright, TimeoutError
+          from lib.auth_policy import detect_cloudflare_challenge
+
+          LOGIN_URL = "https://www.super-parrain.com/login"
+
+          async def main():
+              async with async_playwright() as playwright:
+                  browser = await playwright.chromium.launch()
+                  fixture = await browser.new_page()
+                  await fixture.set_content(
+                      '<form><input type="email"><input type="password">'
+                      '<input name="cf-turnstile-response" type="hidden"></form>'
+                  )
+                  assert not await detect_cloudflare_challenge(fixture)
+                  await fixture.set_content(
+                      '<title>Just a moment</title><p>Verify you are human</p>'
+                  )
+                  assert await detect_cloudflare_challenge(fixture)
+                  await fixture.close()
+                  print("Synthetic login and challenge checks passed", flush=True)
+
+                  page = await browser.new_page()
+                  try:
+                      response = await page.goto(LOGIN_URL, wait_until="commit", timeout=20000)
+                  except TimeoutError:
+                      print(json.dumps({"result": "navigation_timeout"}))
+                      return
+                  if response is None:
+                      raise RuntimeError("The login navigation returned no main document")
+
+                  report = {
+                      "http_status": response.status,
+                      "challenge_header": response.headers.get("cf-mitigated", "").lower() == "challenge",
+                      "challenge_redirect": any(
+                          key.startswith("__cf_chl")
+                          for key, _ in parse_qsl(urlsplit(response.url).query)
+                      ),
+                      "login_form_visible": None,
+                      "challenge_document": None,
+                  }
+                  if report["challenge_header"] or report["challenge_redirect"]:
+                      report["result"] = "challenge_at_navigation"
+                  elif response.status == 429:
+                      report["result"] = "rate_limited"
+                  else:
+                      try:
+                          await page.wait_for_load_state("domcontentloaded", timeout=5000)
+                      except TimeoutError:
+                          report["render_timeout"] = True
+                      report["challenge_document"] = await detect_cloudflare_challenge(page)
+                      report["login_form_visible"] = await page.locator(
+                          'input[type="password"]'
+                      ).first.is_visible()
+                      if report["challenge_document"]:
+                          report["result"] = "challenge_document"
+                      elif report["login_form_visible"]:
+                          report["result"] = "login_form"
+                      else:
+                          report["result"] = "no_form_or_confirmed_challenge"
+                  print(json.dumps(report, sort_keys=True))
+
+          asyncio.run(main())
+          PY
