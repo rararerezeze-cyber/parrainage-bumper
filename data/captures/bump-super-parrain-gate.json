@@ -1,14 +1,15 @@
 {
   "workflow": "bump_super_parrain",
   "result": "SKIP",
-  "reason": "cooldown_24h_historical_slot",
+  "reason": "auth_blocker_retry_cooldown",
   "runtime_mode": "NORMAL_BUMP",
   "canary_pending": false,
   "run_bump": false,
   "skip_bump": true,
   "activation_canary_owns_save": false,
-  "eligible_now": false,
-  "next_eligible_at": "2026-12-21T08:38:45.714752+00:00",
-  "hours_remaining": 3.56,
+  "eligible_now": true,
+  "next_eligible_at": "2026-12-31T09:17:50.567356+00:00",
+  "hours_remaining": 15.6,
+  "auth_block_reason": "cloudflare_turnstile_challenge",
   "last_super_run": "2026-12-20T07:52:45.714752"
 }
