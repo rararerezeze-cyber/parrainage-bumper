@@ -1,0 +1,61 @@
+name: Diagnostic public ReferralCode.tv
+
+on:
+  push:
+    branches: [diagnostic/referralcode-tv-login]
+    paths: [.github/workflows/referralcode_tv_login_diagnostic.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Observe the public login response
+        run: |
+          python - <<'PY'
+          import asyncio
+          import json
+
+          from playwright.async_api import async_playwright
+          from lib.auth_policy import detect_cloudflare_challenge
+
+          async def main():
+              async with async_playwright() as playwright:
+                  browser = await playwright.chromium.launch()
+                  page = await browser.new_page()
+                  response = await page.goto(
+                      "https://www.referralcode.tv/my-account/",
+                      wait_until="commit",
+                      timeout=20000,
+                  )
+                  if response is None:
+                      raise RuntimeError("The page did not return a main document")
+                  challenge = response.headers.get("cf-mitigated", "").lower() == "challenge"
+                  report = {
+                      "http_status": response.status,
+                      "challenge_header": challenge,
+                      "challenge_document": None,
+                      "login_form_visible": None,
+                  }
+                  if not challenge and response.status < 400:
+                      await page.wait_for_load_state("domcontentloaded", timeout=10000)
+                      report["challenge_document"] = await detect_cloudflare_challenge(page)
+                      report["login_form_visible"] = await page.locator(
+                          'input[type="password"]'
+                      ).first.is_visible()
+                  print(json.dumps(report, sort_keys=True))
+
+          asyncio.run(main())
+          PY
