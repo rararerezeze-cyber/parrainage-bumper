@@ -9,7 +9,7 @@
   "activation_canary_owns_save": false,
   "eligible_now": true,
   "next_eligible_at": "2026-12-31T09:17:50.567356+00:00",
-  "hours_remaining": 15.6,
+  "hours_remaining": 9.63,
   "auth_block_reason": "cloudflare_turnstile_challenge",
   "last_super_run": "2026-12-20T07:52:45.714752"
 }
