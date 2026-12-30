@@ -3,7 +3,7 @@ import asyncio
 import json
 import os
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
@@ -17,17 +17,22 @@ import bumper
 BASE = "https://super.test"
 DASH = "/tableau-de-bord/codes-promo"
 OFFERS = ("first", "stale", "untouched", "cooldown")
-OLD = "15/12/2026 12:20:01"
+FULL_CYCLE_OFFERS = tuple(f"offer-{index:02d}" for index in range(1, 39)) + ("cooldown",)
 
 
-async def browser_case(browser, stale, width, auth_block=False):
+async def browser_case(browser, stale, width, auth_block=False, offers=OFFERS):
     touched = Counter()
     login_submits = []
-    now = datetime.now(ZoneInfo("Europe/Paris")).strftime("%d/%m/%Y %H:%M:%S")
-    cards = dict.fromkeys(OFFERS, OLD)
+    date_format = "%d/%m/%Y %H:%M:%S"
+    current_time = datetime.now(ZoneInfo("Europe/Paris"))
+    now = current_time.strftime(date_format)
+    previous_date = (current_time - timedelta(days=2)).strftime(date_format)
+    cards = dict.fromkeys(offers, previous_date)
     cards["cooldown"] = now
 
     async def route_request(route):
+        if not route.request.url.startswith(f"{BASE}/"):
+            return await route.abort()
         path = urlsplit(route.request.url).path
         if path == "/login":
             return await route.fulfill(content_type="text/html; charset=utf-8", body=(
@@ -58,7 +63,7 @@ async def browser_case(browser, stale, width, auth_block=False):
             if width > 800:
                 all_cards = f"<table>{all_cards}</table>"
             return await route.fulfill(content_type="text/html; charset=utf-8", body=all_cards)
-        for slug in OFFERS:
+        for slug in offers:
             if path != f"{DASH}/{slug}/edit":
                 continue
             if route.request.method == "POST":
@@ -78,7 +83,9 @@ async def browser_case(browser, stale, width, auth_block=False):
 
     async def local_context(browser, *, standard=False):
         assert standard is True
-        context = await browser.new_context(viewport={"width": width, "height": 900})
+        context = await browser.new_context(
+            viewport={"width": width, "height": 900}, service_workers="block"
+        )
         await context.route("**/*", route_request)
         return context
 
@@ -106,8 +113,12 @@ async def browser_case(browser, stale, width, auth_block=False):
                 assert touched == {"first": 1, "stale": 1}
                 assert (report["bump_attempts"], report["saves"], report["bump_unconfirmed"]) == (2, 1, 1)
             else:
-                assert touched == {"first": 1, "stale": 1, "untouched": 1}
-                assert (report["bump_attempts"], report["saves"], report["bump_cooldown"]) == (3, 3, 1)
+                expected_saves = {slug: 1 for slug in offers if slug != "cooldown"}
+                assert touched == expected_saves
+                assert report["bump_attempts"] == report["saves"] == len(expected_saves)
+                assert report["bump_cooldown"] == 1
+                assert report["bump_unconfirmed"] == 0
+                print(f"{report['saves']}/{len(expected_saves)} eligible code dates verified")
         finally:
             os.chdir(previous)
 
@@ -121,7 +132,7 @@ async def main():
             executable_path=os.environ.get("CHROMIUM_EXECUTABLE"), args=["--no-sandbox"]
         )
         await browser_case(browser, stale=True, width=390)
-        await browser_case(browser, stale=False, width=1440)
+        await browser_case(browser, stale=False, width=1440, offers=FULL_CYCLE_OFFERS)
         await browser_case(browser, stale=False, width=1440, auth_block=True)
         await browser.close()
     print("All three offline browser scenarios passed.")

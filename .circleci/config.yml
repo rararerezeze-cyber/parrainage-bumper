@@ -24,6 +24,12 @@ jobs:
             --junitxml=test-results/autofresh.xml
       - store_test_results:
           path: test-results
+      - run:
+          name: Install Chromium for the local browser fixture
+          command: python -m playwright install --with-deps chromium
+      - run:
+          name: Verify the full 38-code cycle in the local browser fixture
+          command: PYTHONPATH=. python tests/manual/super_parrain_bump_browser.py
 
 workflows:
   internal_smoke:
