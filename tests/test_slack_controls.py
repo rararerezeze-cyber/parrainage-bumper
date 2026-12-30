@@ -33,15 +33,14 @@ def test_program_buttons_reject_invalid_slugs_and_are_read_only():
     }
 
 
-def test_slack_panel_has_actions_for_current_incidents():
+def test_slack_panel_keeps_account_navigation_and_read_only_commands():
     panel = build_panel("C_TEST")
     assert panel["channel"] == "C_TEST"
     controls = _controls(panel["blocks"])
-    assert len(controls) == 10  # 5 global, 4 TotalEnergies, 1 Code-Parrainage
-    assert any(a.get("url") == "https://code-parrainage.net/" for a in controls)
+    assert len(controls) == 9
+    assert any(a.get("url") == "https://code-parrainage.net/login" for a in controls)
     commands = {json.loads(a["value"])["command"] for a in controls if "value" in a}
-    assert {"Autofresh menu", "Autofresh exemples",
-            "totalenergies statut", "totalenergies valeurs"} <= commands
+    assert commands == {"Autofresh menu", "Autofresh bump"}
     for block in panel["blocks"]:
         if block.get("type") == "actions":
             ids = [a["action_id"] for a in block["elements"]]

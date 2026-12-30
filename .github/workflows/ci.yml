@@ -43,6 +43,8 @@ on:
       - ".github/workflows/autofresh_daily_status.yml"
       - "data/workflow-registry.json"
       - "tools/post_slack_controls.py"
+      - ".github/workflows/autofresh_slack_control_panel.yml"
+      - "tests/test_pinned_slack_panel.py"
       - "tests/test_slack_controls.py"
       - "tests/test_notify_slack_transport.py"
       - "tests/test_slack_format.py"

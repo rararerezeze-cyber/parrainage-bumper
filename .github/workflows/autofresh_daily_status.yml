@@ -12,7 +12,7 @@ on:
     branches: [main]
     types: [completed]
   workflow_dispatch:
-  # No push trigger: changing the dashboard must not send a midday report.
+  # No push trigger: preserve one end-of-day evidence capture.
 
 permissions:
   contents: read
@@ -73,10 +73,10 @@ jobs:
             echo 'send=true' >> "$GITHUB_OUTPUT"
           else
             echo 'send=false' >> "$GITHUB_OUTPUT"
-            echo 'Daily attempt already reserved; no duplicate send.'
+            echo 'Daily capture already reserved; no duplicate run.'
           fi
-      # Reservation precedes the single Slack request; serialized jobs must
-      # never replay a potentially delivered report after a timeout/crash.
+      # Keep the historical reservation artifact and serialize one capture
+      # per Paris day even when a fallback scheduler also wakes.
       - name: Reserve this Paris day before sending
         if: steps.reserve.outputs.send == 'true'
         uses: actions/upload-artifact@v4
@@ -85,13 +85,12 @@ jobs:
           path: ${{ runner.temp }}/autofresh-daily-reservation.txt
           retention-days: 14
           if-no-files-found: error
-      - name: Build and send read-only Slack dashboard
+      - name: Archive read-only daily status
         if: steps.reserve.outputs.send == 'true'
         env:
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           AUTOFRESH_SLACK_CHANNEL: ${{ vars.AUTOFRESH_SLACK_CHANNEL }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: python tools/slack_daily_status.py
+        run: python tools/slack_daily_status.py --archive-only
 
       - name: Save notification dedup state
         if: always() && hashFiles('data/notifications/dedup.json') != ''
