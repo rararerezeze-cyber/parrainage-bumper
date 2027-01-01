@@ -31,6 +31,38 @@ def test_build_payload_ignores_outbox_metadata_fields():
 
 
 
+def test_known_super_parrain_turnstile_blocker_is_not_sent_to_slack():
+    blocked = {
+        "level": "HUMAN_REQUIRED",
+        "event": "external_blocker",
+        "platform": "super-parrain",
+        "action": "scheduled_bump",
+        "result": "AUTH_BLOCKED",
+        "block_reason": "cloudflare_turnstile_challenge",
+        "pc_required": True,
+        "source": "bumper.run_super",
+    }
+    assert build_payload([blocked], "C_TEST") is None
+
+
+def test_other_notifications_survive_known_super_parrain_turnstile_filter():
+    blocked = {
+        "level": "HUMAN_REQUIRED",
+        "event": "external_blocker",
+        "platform": "super-parrain",
+        "action": "scheduled_bump",
+        "result": "AUTH_BLOCKED",
+        "block_reason": "cloudflare_turnstile_challenge",
+    }
+    other = [
+        dict(blocked, platform="referralcode-tv", result="EXPECTED_EXTERNAL_BLOCKER"),
+        dict(blocked, block_reason="rate_limit"),
+        dict(blocked, event="workflow_error", result="BUMP_UNCONFIRMED"),
+    ]
+    assert build_payload(other, "C_TEST") is not None
+    assert build_payload([blocked, *other], "C_TEST") == build_payload(other, "C_TEST")
+
+
 def test_content_prefill_fail_closed_is_logged_but_not_spammed_to_slack():
     events = [{
         "schema_version": 1, "level": "ERROR",
