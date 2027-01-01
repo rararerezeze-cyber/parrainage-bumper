@@ -647,6 +647,13 @@ def build_payload(events: list[dict], channel: str) -> dict | None:
             and raw.get("action") == "scheduled_bump" and raw.get("result") == "BUMP_UNCONFIRMED"
             and raw.get("block_reason") == "bump_result_unknown"):
             continue
+        # The known Super-Parrain Turnstile login blocker remains in the
+        # workflow archive; do not repeat it in Slack. Other blockers still alert.
+        if (event == "external_blocker"
+            and raw.get("platform") == "super-parrain"
+            and raw.get("result") == "AUTH_BLOCKED"
+            and raw.get("block_reason") == "cloudflare_turnstile_challenge"):
+            continue
         # A prefill failed closed and the normal bump continued; no user action
         # is required. Keep this in the workflow audit, not daily Slack noise.
         if (event == "workflow_error"
