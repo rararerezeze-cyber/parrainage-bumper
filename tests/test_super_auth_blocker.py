@@ -101,12 +101,12 @@ def test_external_blocker_cooldown_is_separate_from_last_success(tmp_path, monke
     assert last.read_text() == (now - timedelta(days=4)).isoformat()
 
 
-def test_slack_auth_blocker_opens_codes_without_false_done():
+def test_slack_rate_limit_blocker_opens_codes_without_false_done():
     from tools.notify_slack import build_payload
     payload = build_payload([{
         "level": "HUMAN_REQUIRED", "platform": "super-parrain",
         "event": "external_blocker", "action": "scheduled_bump",
-        "result": "AUTH_BLOCKED", "block_reason": "cloudflare_turnstile_challenge",
+        "result": "AUTH_BLOCKED", "block_reason": "rate_limit",
     }], "C_TEST")
     buttons = [e for b in payload["blocks"] for e in b.get("elements", []) if e.get("type") == "button"]
     b = next(x for x in buttons if x.get("action_id") == "autofresh_open_super_parrain")
