@@ -8,8 +8,8 @@
   "skip_bump": true,
   "activation_canary_owns_save": false,
   "eligible_now": true,
-  "next_eligible_at": "2027-01-01T16:29:04.933324+00:00",
-  "hours_remaining": 9.48,
+  "next_eligible_at": "2027-01-02T16:47:36.480428+00:00",
+  "hours_remaining": 17.06,
   "auth_block_reason": "cloudflare_turnstile_challenge",
   "last_super_run": "2026-12-20T07:52:45.714752"
 }
