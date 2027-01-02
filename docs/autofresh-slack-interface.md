@@ -171,8 +171,8 @@ only title. Referral links come first, with Remontées and Commandes at the
 bottom. Remontées and Commandes are
 read-only backend queries. The links appear in operator order: ReferralCode.tv,
 Super-Parrain, Parrainage.co, Code parrainage, 1Parrainage, ReferralDrop and
-ReferralCodes. Neutral Slack buttons carry verified color accents where public
-brand styles are readable. The links open the existing verified URLs for the
+ReferralCodes. Only ReferralCode.tv uses native Slack green; the other buttons
+stay neutral, without emoji. The links open the existing verified URLs for the
 operator. They do not
 automatically log in, bypass CAPTCHA, boost listings, persist credentials or
 arm a writer.

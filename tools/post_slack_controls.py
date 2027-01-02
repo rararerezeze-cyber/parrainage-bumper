@@ -22,25 +22,18 @@ def build_panel(channel: str) -> dict[str, Any]:
     # accessibility fallback only, then present the links before the commands.
     actions = [e for b in dashboard_action_blocks() for e in b["elements"]]
     links_by_id = {e["action_id"]: e for e in actions if "url" in e}
-    # The brand accents are from the public site styles/logos. Slack allows
-    # green primary (confirmation) and red danger only; ordinary links stay neutral.
-    # ReferralCode.tv's public styles were not accessible, so no color is guessed.
+    # Only the first link retains its original native green style.
     ordered_sites = (
-        ("autofresh_open_rctv", ""),
-        ("autofresh_open_super_parrain", "\U0001f535 "),  # navy #193654
-        ("autofresh_open_parrainage_co", "\U0001f535 "),  # #2c7be5
-        ("autofresh_open_code_parrainage", "\U0001f535 "),  # cyan #00acdd
-        ("autofresh_open_1parrainage", "\U0001f7e0 "),  # #f17824
-        ("autofresh_open_referraldrop", "\U0001f535 "),  # #2e61f5
-        ("autofresh_open_referralcodes", "\U0001f534 "),  # logo #d70602 and #3b91fe
+        "autofresh_open_rctv",
+        "autofresh_open_super_parrain",
+        "autofresh_open_parrainage_co",
+        "autofresh_open_code_parrainage",
+        "autofresh_open_1parrainage",
+        "autofresh_open_referraldrop",
+        "autofresh_open_referralcodes",
     )
-    links = []
-    for action_id, accent in ordered_sites:
-        element = links_by_id[action_id]
-        label = "ReferralCode.tv" if action_id == "autofresh_open_rctv" else element["text"]["text"]
-        element = {**element, "text": {**element["text"], "text": accent + label}}
-        element.pop("style", None)
-        links.append(element)
+    links = [links_by_id[action_id] for action_id in ordered_sites]
+    links[0] = {**links[0], "text": {**links[0]["text"], "text": "ReferralCode.tv"}}
     commands = [e for e in actions if "url" not in e]
     return {
         "channel": channel,
