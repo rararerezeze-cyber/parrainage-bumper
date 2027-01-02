@@ -27,8 +27,7 @@ def test_pinned_panel_is_the_same_nine_controls_without_a_duplicate_title():
         return {k: v for k, v in element.items() if k not in {"text", "style"}}
     assert [behavior(e) for e in ordered] == [behavior(e) for e in expected_order]
     assert ordered[0]["style"] == "primary"
-    assert ordered[6]["style"] == "danger"  # red native Slack visual accent, still a link
-    assert all("style" not in e for i, e in enumerate(ordered) if i not in (0, 6))
+    assert all("style" not in e for e in ordered[1:])
     assert [len(b["elements"]) for b in payload["blocks"]] == [2, 5, 2]
     assert all(len(b["elements"]) <= 5 for b in payload["blocks"])
     assert payload["unfurl_links"] is False

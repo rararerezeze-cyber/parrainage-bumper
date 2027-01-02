@@ -22,8 +22,7 @@ def build_panel(channel: str) -> dict[str, Any]:
     # accessibility fallback only, then present the links before the commands.
     actions = [e for b in dashboard_action_blocks() for e in b["elements"]]
     links_by_id = {e["action_id"]: e for e in actions if "url" in e}
-    # Native Slack colors only: the first link retains its original green style;
-    # ReferralCodes uses red for its red/blue logo. Both are navigation links.
+    # Only the first link retains its original native green style.
     ordered_sites = (
         "autofresh_open_rctv",
         "autofresh_open_super_parrain",
@@ -35,7 +34,6 @@ def build_panel(channel: str) -> dict[str, Any]:
     )
     links = [links_by_id[action_id] for action_id in ordered_sites]
     links[0] = {**links[0], "text": {**links[0]["text"], "text": "ReferralCode.tv"}}
-    links[-1] = {**links[-1], "style": "danger"}
     commands = [e for e in actions if "url" not in e]
     return {
         "channel": channel,
