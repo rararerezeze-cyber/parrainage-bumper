@@ -169,9 +169,11 @@ a new message or starts a platform action.
 The nine buttons keep their existing behavior and the app author supplies the
 only title. Referral links come first, with Remontées and Commandes at the
 bottom. Remontées and Commandes are
-read-only backend queries; Remonter ReferralCode.tv and six account shortcuts
-(Code parrainage, ReferralDrop, 1Parrainage, Super-Parrain, Parrainage.co and
-ReferralCodes) open the existing verified URLs for the operator. They do not
+read-only backend queries. The links appear in operator order: ReferralCode.tv,
+Super-Parrain, Parrainage.co, Code parrainage, 1Parrainage, ReferralDrop and
+ReferralCodes. Neutral Slack buttons carry verified color accents where public
+brand styles are readable. The links open the existing verified URLs for the
+operator. They do not
 automatically log in, bypass CAPTCHA, boost listings, persist credentials or
 arm a writer.
 
