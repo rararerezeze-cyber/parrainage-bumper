@@ -9,18 +9,29 @@ from tools import post_slack_controls as panel
 from tools import slack_daily_status as daily
 
 
-def test_pinned_panel_is_the_same_nine_controls_without_a_daily_summary():
+def test_pinned_panel_is_the_same_nine_controls_without_a_duplicate_title():
     payload = panel.build_panel("C_TEST")
-    assert payload["text"] == "AutoFresh"
-    assert payload["blocks"][0] == {
-        "type": "header", "text": {"type": "plain_text", "text": "AutoFresh"}
-    }
-    assert [b["type"] for b in payload["blocks"]] == ["header", "actions", "actions"]
-    original = daily.build_payload({}, "C_TEST")
-    assert payload["blocks"][1:] == [b for b in original["blocks"] if b["type"] == "actions"]
-    assert sum(len(b["elements"]) for b in payload["blocks"][1:]) == 9
+    assert payload["text"] == "AutoFresh"  # accessibility fallback, not rendered in blocks
+    assert [b["type"] for b in payload["blocks"]] == ["actions", "actions", "actions"]
+    original = [e for b in daily.build_payload({}, "C_TEST")["blocks"]
+                if b["type"] == "actions" for e in b["elements"]]
+    ordered = [e for b in payload["blocks"] for e in b["elements"]]
+    assert ordered == [original[i] for i in (1, 3, 4, 5, 6, 7, 8, 0, 2)]
+    assert ordered[0]["style"] == "primary"
+    assert payload["blocks"][-1]["elements"] == [original[0], original[2]]
+    assert all(len(b["elements"]) <= 5 for b in payload["blocks"])
     assert payload["unfurl_links"] is False
     assert payload["unfurl_media"] is False
+
+
+def test_refresh_already_pinned_panel_can_edit_only_without_pin_or_post(monkeypatch):
+    calls = []
+    def api(method, params, token):
+        calls.append(method)
+        return {"ok": True, "channel": "C_TEST", "ts": "1234567890.123456"}
+    monkeypatch.setattr(panel, "slack_api", api)
+    assert panel.refresh_panel("C_TEST", "1234567890.123456", "test-token", pin=False) == "edited"
+    assert calls == ["chat.update"]
 
 
 @pytest.mark.parametrize("pin_response", [{"ok": True}, {"ok": False, "error": "already_pinned"}])
@@ -84,3 +95,15 @@ def test_archive_keeps_full_daily_evidence_without_slack_send(monkeypatch, tmp_p
     assert capture["delivery"]["status"] == "archived_only"
     assert capture["data"] == data
     assert capture["payload"] == daily.build_payload(data, "C_TEST")
+
+
+def test_production_entrypoint_only_refreshes_the_existing_panel(monkeypatch):
+    monkeypatch.setenv("AUTOFRESH_SLACK_CHANNEL", panel.EXPECTED_CHANNEL)
+    monkeypatch.setenv("SLACK_BOT_TOKEN", "test-token")
+    calls = []
+    def refresh(channel, ts, token, *, pin):
+        calls.append((channel, ts, pin))
+        return "edited"
+    monkeypatch.setattr(panel, "refresh_panel", refresh)
+    assert panel.main() == 0
+    assert calls == [(panel.EXPECTED_CHANNEL, panel.MESSAGE_TS, False)]
