@@ -16,9 +16,18 @@ def test_pinned_panel_is_the_same_nine_controls_without_a_duplicate_title():
     original = [e for b in daily.build_payload({}, "C_TEST")["blocks"]
                 if b["type"] == "actions" for e in b["elements"]]
     ordered = [e for b in payload["blocks"] for e in b["elements"]]
-    assert ordered == [original[i] for i in (1, 3, 4, 5, 6, 7, 8, 0, 2)]
-    assert ordered[0]["style"] == "primary"
-    assert payload["blocks"][-1]["elements"] == [original[0], original[2]]
+    expected_order = [original[i] for i in (1, 6, 7, 3, 5, 4, 8, 0, 2)]
+    assert [e["text"]["text"] for e in ordered] == [
+        "ReferralCode.tv", "\U0001f535 Super-Parrain", "\U0001f535 Parrainage.co",
+        "\U0001f535 Code parrainage", "\U0001f7e0 1Parrainage", "\U0001f535 ReferralDrop",
+        "\U0001f534 ReferralCodes", "Remontées", "Commandes",
+    ]
+    # Only presentation changes: URLs, action IDs, values and any confirmations stay exact.
+    def behavior(element):
+        return {k: v for k, v in element.items() if k not in {"text", "style"}}
+    assert [behavior(e) for e in ordered] == [behavior(e) for e in expected_order]
+    assert all("style" not in e for e in ordered)
+    assert [len(b["elements"]) for b in payload["blocks"]] == [2, 5, 2]
     assert all(len(b["elements"]) <= 5 for b in payload["blocks"])
     assert payload["unfurl_links"] is False
     assert payload["unfurl_media"] is False
