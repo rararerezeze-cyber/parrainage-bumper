@@ -18,12 +18,18 @@ EXPECTED_CHANNEL = "C0BTFU4ACGM"
 
 
 def build_panel(channel: str) -> dict[str, Any]:
+    # Slack already shows the application author. Keep the text as the
+    # accessibility fallback only, then present the links before the commands.
+    actions = [e for b in dashboard_action_blocks() for e in b["elements"]]
+    links = [e for e in actions if "url" in e]
+    commands = [e for e in actions if "url" not in e]
     return {
         "channel": channel,
         "text": "AutoFresh",
         "blocks": [
-            {"type": "header", "text": {"type": "plain_text", "text": "AutoFresh"}},
-            *dashboard_action_blocks(),
+            {"type": "actions", "block_id": "autofresh_pinned_primary", "elements": links[:2]},
+            {"type": "actions", "block_id": "autofresh_pinned_accounts", "elements": links[2:]},
+            {"type": "actions", "block_id": "autofresh_pinned_commands", "elements": commands},
         ],
         "unfurl_links": False,
         "unfurl_media": False,
@@ -49,7 +55,7 @@ def slack_api(method: str, payload: dict[str, Any], token: str) -> dict[str, Any
         return None
 
 
-def refresh_panel(channel: str, ts: str, token: str) -> str:
+def refresh_panel(channel: str, ts: str, token: str, *, pin: bool = True) -> str:
     if not re.fullmatch(r"\d{10,12}\.\d{6}", ts) or not channel or not token:
         return "configuration_missing"
     payload = build_panel(channel)
@@ -65,6 +71,8 @@ def refresh_panel(channel: str, ts: str, token: str) -> str:
     if response.get("ok") is not True or response.get("channel") != channel or response.get("ts") != ts:
         return "edit_unconfirmed"
     print("panel_edit=confirmed")
+    if not pin:
+        return "edited"
     result = slack_api("pins.add", {"channel": channel, "timestamp": ts}, token)
     if not result:
         return "pin_unconfirmed"
@@ -81,9 +89,9 @@ def main() -> int:
     if channel != EXPECTED_CHANNEL:
         print("::error::AutoFresh channel does not match the authorized panel")
         return 1
-    outcome = refresh_panel(channel, MESSAGE_TS, token)
+    outcome = refresh_panel(channel, MESSAGE_TS, token, pin=False)
     print("panel_outcome=" + outcome)
-    return 0 if outcome == "pinned" else 1
+    return 0 if outcome == "edited" else 1
 
 
 if __name__ == "__main__":

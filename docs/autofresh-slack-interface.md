@@ -166,7 +166,9 @@ The AutoFresh channel has one pinned, undated control panel. It is the existing
 `autofresh_slack_control_panel.yml` workflow on main. The workflow never posts
 a new message or starts a platform action.
 
-The nine buttons keep their existing behavior: Remontées and Commandes are
+The nine buttons keep their existing behavior and the app author supplies the
+only title. Referral links come first, with Remontées and Commandes at the
+bottom. Remontées and Commandes are
 read-only backend queries; Remonter ReferralCode.tv and six account shortcuts
 (Code parrainage, ReferralDrop, 1Parrainage, Super-Parrain, Parrainage.co and
 ReferralCodes) open the existing verified URLs for the operator. They do not

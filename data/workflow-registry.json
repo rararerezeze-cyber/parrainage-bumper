@@ -173,7 +173,7 @@
     "autofresh_slack_control_panel.yml": {
       "class": "DEPLOYMENT_AUTOMATION",
       "platform": null,
-      "note": "Manual main-branch refresh of the one existing pinned Slack control panel. Only edits that exact message and pins it; no push or schedule, no new message, and never writes referral listings."
+      "note": "Manual main-branch refresh of the one existing pinned Slack control panel. Only edits that exact already-pinned message; no push or schedule, no new message, and never writes referral listings."
     }
   }
 }
