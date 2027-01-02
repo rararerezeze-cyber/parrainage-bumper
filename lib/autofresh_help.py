@@ -466,7 +466,7 @@ def _build_super_parrain_bump_section() -> str:
 
     lines = ["*Super-Parrain*"]
     lines.append(
-        f"• dernier cycle réussi : {_format_paris_time(last_at.isoformat()) if last_at else 'aucun'}"
+        f"• dernier cycle automatique confirmé : {_format_paris_time(last_at.isoformat()) if last_at else 'aucun'}"
         + (" (heure de Paris)" if last_at else "")
     )
     lines.append(f"• délai minimum de 24 h atteint : {'oui' if eligible else 'non'}")
@@ -490,8 +490,12 @@ def _build_super_parrain_bump_section() -> str:
 
 
 def build_bump_status() -> str:
-    """Live '/autofresh bump' reply: randomized slots plus Super-Parrain."""
-    return _build_bump_autres_section() + "\n\n" + _build_super_parrain_bump_section()
+    """Read-only status of scheduled cycles and the manual-only route."""
+    return "\n\n".join((
+        _build_bump_autres_section(),
+        _build_super_parrain_bump_section(),
+        "*ReferralCode.tv*\n• Mode manuel via le bouton du canal ; aucun compteur automatique vérifié.",
+    ))
 
 
 def build_topic(topic: str, *, program: str | None = None) -> str:

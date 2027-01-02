@@ -157,6 +157,9 @@ manuellement**. This is a plain URL button to
 The button never dispatches a GitHub workflow, never starts a writer, never
 clicks the site's boost control and never attempts to solve/bypass Turnstile.
 The operator completes the boost on ReferralCode.tv in their own browser.
+The read-only **Remontées** command includes this manual-only status without
+reporting an unverified boost count. For Super-Parrain it labels the latest
+confirmed backend cycle as automatic, rather than implying it covers manual edits.
 
 
 ## Permanent Slack control panel and daily evidence (2026-12-30)
