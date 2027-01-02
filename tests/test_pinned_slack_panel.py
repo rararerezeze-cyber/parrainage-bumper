@@ -18,15 +18,17 @@ def test_pinned_panel_is_the_same_nine_controls_without_a_duplicate_title():
     ordered = [e for b in payload["blocks"] for e in b["elements"]]
     expected_order = [original[i] for i in (1, 6, 7, 3, 5, 4, 8, 0, 2)]
     assert [e["text"]["text"] for e in ordered] == [
-        "ReferralCode.tv", "\U0001f535 Super-Parrain", "\U0001f535 Parrainage.co",
-        "\U0001f535 Code parrainage", "\U0001f7e0 1Parrainage", "\U0001f535 ReferralDrop",
-        "\U0001f534 ReferralCodes", "Remontées", "Commandes",
+        "ReferralCode.tv", "Super-Parrain", "Parrainage.co",
+        "Code parrainage", "1Parrainage", "ReferralDrop",
+        "ReferralCodes", "Remontées", "Commandes",
     ]
     # Only presentation changes: URLs, action IDs, values and any confirmations stay exact.
     def behavior(element):
         return {k: v for k, v in element.items() if k not in {"text", "style"}}
     assert [behavior(e) for e in ordered] == [behavior(e) for e in expected_order]
-    assert all("style" not in e for e in ordered)
+    assert ordered[0]["style"] == "primary"
+    assert ordered[6]["style"] == "danger"  # red native Slack visual accent, still a link
+    assert all("style" not in e for i, e in enumerate(ordered) if i not in (0, 6))
     assert [len(b["elements"]) for b in payload["blocks"]] == [2, 5, 2]
     assert all(len(b["elements"]) <= 5 for b in payload["blocks"])
     assert payload["unfurl_links"] is False
