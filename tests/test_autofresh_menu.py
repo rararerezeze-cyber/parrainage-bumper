@@ -396,9 +396,21 @@ def test_bump_status_includes_super_parrain_section(_isolated_bump_schedule, mon
     monkeypatch.setattr("lib.super_parrain_schedule.last_auth_blocker", lambda: None)
     text = build_bump_status()
     assert "Super-Parrain" in text
+    assert "dernier cycle automatique confirmé" in text
     assert "délai minimum de 24 h atteint" in text
     assert "décalage aléatoire" in text
     assert "prochaine éligibilité" in text
+
+
+def test_bump_status_mentions_manual_referralcode_without_inventing_a_count(
+    _isolated_bump_schedule, monkeypatch
+):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("GH_TOKEN", raising=False)
+    text = build_bump_status()
+    assert text.count("*ReferralCode.tv*") == 1
+    assert "Mode manuel via le bouton du canal" in text
+    assert "aucun compteur automatique vérifié" in text
 
 
 def test_bump_status_never_creates_a_missing_schedule(tmp_path, monkeypatch):
